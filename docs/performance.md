@@ -25,6 +25,17 @@ axe-core 4.14 found no violations on any of these pages in either theme.
 - TBT (0ms) stands in for INP, which needs real interactions to measure.
 - The Log in and 404 pages are `noindex` on purpose, so their SEO score is not a target.
 
+### Deployed site
+
+Measured on 2026-12-08 with Lighthouse 13.7.0 (same mobile throttling) against https://cryp-cross.jevoelorbilla.dev with the Atlas database. These are lab numbers; field data needs real traffic in Vercel Speed Insights or the Chrome UX Report.
+
+| Page | Performance | Accessibility | Best Practices | SEO | FCP | LCP | TBT | CLS |
+|------|-------------|---------------|----------------|-----|-----|-----|-----|-----|
+| Home (`/`) | 100 | 100 | 100 | 100 | 1.2s | 1.2s | 0ms | 0.004 |
+| Play (`/play`) | 99 | 100 | 100 | 100 | 0.9s | 1.8s | 120ms | 0.004 |
+
+Compression and the CDN take Play's LCP from 2.6s to 1.8s, well under the budget, and the analytics 404 is gone, so Best Practices is 100.
+
 Run it again:
 
 ```bash
