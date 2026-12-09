@@ -14,7 +14,7 @@ The Express API in `server/`. Base URL: `http://localhost:5000` in development (
 |--------|---------|
 | `400` | Invalid body, JSON or date. `message` says why. |
 | `401` | Not logged in, or wrong username or password |
-| `403` | Foreign `Origin`, a password change without proof, or a change to the demo account |
+| `403` | Foreign `Origin`, or a password change without proof |
 | `404` | Puzzle or route not found |
 | `409` | Username taken, puzzle not opened yet, or puzzle already solved |
 | `413` | Body larger than 10 KB |
@@ -179,8 +179,7 @@ curl -X POST http://localhost:5000/api/puzzles/today/guest-check \
 
 ### `POST /api/puzzles/today/submit`
 
-Records one timed solve per day. `409` if the puzzle was not opened or is already solved; `400` if sooner than `MIN_SOLVE_SECONDS` after opening. `rank` is `null` for the demo account.
-
+Records one timed solve per day. `409` if the puzzle was not opened or is already solved; `400` if sooner than `MIN_SOLVE_SECONDS` after opening.
 ```bash
 curl -b jar -X POST http://localhost:5000/api/puzzles/today/submit \
   -H "Content-Type: application/json" \
@@ -245,30 +244,18 @@ curl http://localhost:5000/api/auth/providers
 { "success": true, "data": ["github", "google"] }
 ```
 
-### `GET /api/auth/demo`
-
-Credentials of the shared demo account, or `null` when `DEMO_ACCOUNT` is off. They are public on purpose.
-
-```bash
-curl http://localhost:5000/api/auth/demo
-```
-
-```json
-{ "success": true, "data": { "username": "demo", "password": "decode-the-grid" } }
-```
-
 ### `POST /api/auth/login`
 
-For accounts that have set a password (and the demo account).
+For accounts that have set a password.
 
 ```bash
 curl -c jar -X POST http://localhost:5000/api/auth/login \
   -H "Content-Type: application/json" \
-  -d '{ "username": "demo", "password": "decode-the-grid" }'
+  -d '{ "username": "octo_cat", "password": "<your password>" }'
 ```
 
 ```json
-{ "success": true, "data": { "username": "demo", "hasPassword": true, "providers": [], "demo": true } }
+{ "success": true, "data": { "username": "octo_cat", "hasPassword": true, "providers": ["github"] } }
 ```
 
 A wrong username and a wrong password get the same answer:
@@ -279,7 +266,7 @@ A wrong username and a wrong password get the same answer:
 
 ### `GET /api/auth/me`
 
-The signed-in user, or `null`. `demo` is present only for the demo account.
+The signed-in user, or `null`.
 
 ```bash
 curl -b jar http://localhost:5000/api/auth/me
@@ -349,7 +336,7 @@ Location: https://github.com/login/oauth/authorize?client_id=...&state=...&code_
 
 ### `GET /api/auth/oauth/:provider/callback`
 
-Where the provider sends the browser back. Signs in and redirects to `APP_URL` + `from`, or to `/login?oauth=<code>` with one of `denied`, `state`, `failed`, `linked`, `demo` or `busy`.
+Where the provider sends the browser back. Signs in and redirects to `APP_URL` + `from`, or to `/login?oauth=<code>` with one of `denied`, `state`, `failed`, `linked` or `busy`.
 
 ```
 HTTP/1.1 302 Found

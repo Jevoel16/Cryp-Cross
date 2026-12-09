@@ -31,7 +31,6 @@ In scope: the code in this repository and the live site at https://cryp-cross.je
 
 Out of scope:
 
-- The shared demo account (its password is public on purpose and it can't change anything)
 - Rate limits on a local dev server
 - Reports from automated scanners with no working proof
 - Social engineering, physical attacks and denial of service

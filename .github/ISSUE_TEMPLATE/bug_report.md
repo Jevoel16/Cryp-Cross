@@ -17,6 +17,6 @@ labels: bug
 
 - Page or endpoint:
 - Browser and device:
-- Signed in, guest or demo account:
+- Signed in or guest:
 
 Security problems go to the [private report form](https://github.com/Jevoel16/Cryp-Cross/security/advisories/new), not here.

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 import SectionWrapper from '../components/SectionWrapper';
 import { RowsSkeleton } from '../components/Skeleton';
 import FormMessage from '../components/FormMessage';
@@ -59,19 +59,12 @@ export default function AccountPage() {
         <SectionWrapper title="Account">
           <dl className="account-details">
             <dt>Username</dt>
-            <dd>{user.demo ? user.username : <UsernameForm user={user} setUser={setUser} />}</dd>
+            <dd>
+              <UsernameForm user={user} setUser={setUser} />
+            </dd>
           </dl>
-          {user.demo ? (
-            <p className="hint">
-              This is the shared demo account, so its username, password and connected accounts can&apos;t be changed,
-              and its solves aren&apos;t ranked. <Link to="/login">Sign in with GitHub or Google</Link> for your own.
-            </p>
-          ) : (
-            <>
-              <ConnectedAccounts user={user} setUser={setUser} />
-              <PasswordForm user={user} setUser={setUser} refresh={refresh} />
-            </>
-          )}
+          <ConnectedAccounts user={user} setUser={setUser} />
+          <PasswordForm user={user} setUser={setUser} refresh={refresh} />
           <Stats />
           <p className="account-actions">
             <button type="button" className="secondary-btn" onClick={onLogout} disabled={leave.busy}>

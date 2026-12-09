@@ -23,12 +23,12 @@ The non-obvious choices in Cryp-Cross: the problem, what was considered, what wa
 - **Choice:** `POST /api/puzzles/today/guest-check` grades a grid and stores nothing. The guest's letters and timer live in the browser.
 - **Trade-off:** guest progress doesn't follow the player to another device and never ranks.
 
-## A shared demo account instead of a "skip sign-in" switch
+## No shared demo account
 
-- **Problem:** a reviewer should see saved progress, the server timer and the Account page within seconds, without creating an account.
-- **Options:** a fake signed-in mode in the frontend; a seeded read-only account; a seeded account that can play.
-- **Choice:** a seeded `demo` user that signs in through the normal login route. It can play, but it can't change its username, password or providers, its solves are left out of every ranking, and each demo login clears its attempt for the day.
-- **Trade-off:** two reviewers at the same moment share one grid. The credentials are public by design, so the account is limited instead of secret.
+- **Problem:** 2.x shipped a seeded `demo` user with a public password so reviewers could skip sign-in. It needed special cases in login, ranking, the Account page and OAuth linking.
+- **Options:** keep it; keep it but hide it; remove it.
+- **Choice:** removed. Guest play already shows the puzzle without an account. `connectDb` deletes any leftover `isDemo` user and its attempts on start, so the public password can't log in anywhere.
+- **Trade-off:** seeing saved progress and the Account page now takes a GitHub or Google sign-in.
 
 ## One explicit state machine per flow
 

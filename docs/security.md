@@ -43,14 +43,14 @@ No email address, real name, profile picture or access token is stored. GitHub i
 | 24 | Access-control tests | Done | `server/test/play.test.js` proves every ranked route answers 401 signed out and that one player's saves, checks and solves never change another's attempt or stats. |
 | 25 | Limits | Done | 10 KB body limit; lists capped at 60 (archive), 50 (leaderboard) and 30 (history); 5 second query limit and a socket timeout. |
 | 26 | Redirects and server-side fetches | Done | `from` must be a same-site path (`safeRedirectPath`); redirect hosts come from environment variables; OAuth endpoints are fixed constants. |
-| 27 | Secret scanning | Done | gitleaks scans the full history in CI. The demo account's public credentials are allow-listed in `.gitleaks.toml`. |
+| 27 | Secret scanning | Done | gitleaks scans the full history in CI. The removed demo account's public credentials stay in history, so `.gitleaks.toml` still allow-lists that file. |
 | 28 | Least privilege and minimal data | Partly yours | The app needs `readWrite` on its one database and nothing else; create the Atlas user with only that role. Data collected is listed above. |
 | 29 | This document | Done | Linked from the README. |
 | 30 | Modern Web Guidance security guides | Applies to future work | No user HTML is rendered and sign-in is already built. The `security/` guides (passkeys, Trusted Types, sanitizing HTML) get checked before the next change to sign-in. |
 
-## The demo account
+## The removed demo account
 
-Its credentials are public on purpose (they are shown on the Log in page). It is limited instead of secret: it can't change its username, password or connected accounts, its solves are never ranked, and it holds no data worth taking. Set `DEMO_ACCOUNT=off` to remove it from the Log in page and stop seeding it.
+Versions up to 2.2 seeded a `demo` user whose password is public in the git history. `connectDb` deletes any user still flagged `isDemo`, with its attempts, on every start, so that password can't sign in on a deployed database.
 
 ## Known limits
 

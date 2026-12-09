@@ -1,7 +1,7 @@
-# The demo account's credentials are public by design (shown on the Log in page).
+# server/seed/demo.js is gone, but its public demo password stays in the history gitleaks scans.
 [extend]
 useDefault = true
 
 [allowlist]
-description = "Public demo credentials and test fixtures"
+description = "Removed demo account's public credentials (history) and test fixtures"
 paths = ['''server/seed/demo\.js''', '''server/test/.*''', '''src/.*\.test\.js''']
