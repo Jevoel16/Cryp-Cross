@@ -269,6 +269,7 @@ ol {
   text-decoration: none;
   font-weight: 500;
   font-size: var(--text-base);
+  white-space: nowrap;
   transition:
     color 0.15s,
     background-color 0.15s;
@@ -418,7 +419,8 @@ ol {
   display: none;
 }
 
-@media (max-width: 900px) {
+/* Five tabs plus a username chip need about 1000px. */
+@media (max-width: 1040px) {
   .menu-btn {
     display: grid;
   }
@@ -663,10 +665,6 @@ article + article {
 
 .step-list p {
   margin: 0;
-  color: var(--text-muted);
-}
-
-.home-links {
   color: var(--text-muted);
 }
 
@@ -1695,18 +1693,10 @@ input[type='range'] {
 .footer-inner {
   max-width: 1240px;
   margin: 0 auto;
-  padding: var(--space-4) var(--space-4) var(--space-5);
+  padding: var(--space-3) var(--space-4);
 }
 
-.footer-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--space-4);
-}
-
-.footer-links a,
-.archive-link a,
-.home-links a {
+.archive-link a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1714,19 +1704,8 @@ input[type='range'] {
   min-height: var(--target);
 }
 
-.footer-links a {
-  color: var(--text);
-  font-size: var(--text-base);
-  text-decoration: none;
-}
-
-.footer-links a:hover,
-.footer-links a[aria-current='page'] {
-  color: var(--accent);
-}
-
 .footer-credit {
-  margin: var(--space-1) 0 0;
+  margin: 0;
 }
 
 .footer-credit a {

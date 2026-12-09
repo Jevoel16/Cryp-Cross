@@ -107,10 +107,6 @@ export default function HomePage() {
           ))}
         </ol>
       </section>
-
-      <p className="home-links">
-        <Link to="/idea">How it works</Link> · <Link to="/puzzles">Past puzzles</Link> · <Link to="/team">Team</Link>
-      </p>
     </div>
   );
 }
