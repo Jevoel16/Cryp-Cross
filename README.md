@@ -77,7 +77,7 @@ Full list: [docs/features.md](docs/features.md).
 |-------|-------|
 | Frontend | React 19.2.0, React Router 7.18.5, Vite 8.3.5 |
 | Tooling | Vitest 5.1.0, ESLint 10.16.0, Prettier 3.9.10 |
-| Backend | Node.js 26.13.1, Express 4.22.3, Mongoose 7.8.14, express-session 1.19.0, connect-mongo 6.0.0, bcryptjs 3.0.3, helmet 8.3.0, express-rate-limit 7.5.1 |
+| Backend | Node.js 26.13.1, Express 4.22.3, Mongoose 9.13.3, express-session 1.19.0, connect-mongo 6.0.0, bcryptjs 3.0.3, helmet 8.3.0, express-rate-limit 7.5.1 |
 | Database | MongoDB (Atlas in production, mongodb-memory-server for tests and local dev) |
 | Hosting | Vercel (static site and serverless API on one origin), Vercel Analytics 2.0.1, GitHub Actions CI |
 
