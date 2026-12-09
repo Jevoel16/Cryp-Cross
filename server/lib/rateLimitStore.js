@@ -44,7 +44,13 @@ class MongoRateLimitStore {
         },
       },
     ];
-    const run = () => RateLimit.findOneAndUpdate({ _id: this.key(key) }, update, { upsert: true, new: true }).lean();
+    // Mongoose 9 only runs an update pipeline (the array above) when asked to.
+    const run = () =>
+      RateLimit.findOneAndUpdate({ _id: this.key(key) }, update, {
+        upsert: true,
+        returnDocument: 'after',
+        updatePipeline: true,
+      }).lean();
 
     let doc;
     try {

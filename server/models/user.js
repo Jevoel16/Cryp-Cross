@@ -30,8 +30,9 @@ function signInMethods(user) {
 // Removing a method is allowed only while another one remains.
 const canRemoveSignInMethod = (user, method) => signInMethods(user).some((m) => m !== method);
 
-userSchema.pre('validate', function requireSignInMethod(next) {
-  next(signInMethods(this).length ? undefined : new Error('An account needs at least one way to sign in'));
+// Mongoose 9 hooks get no `next`: throwing rejects the save.
+userSchema.pre('validate', function requireSignInMethod() {
+  if (!signInMethods(this).length) throw new Error('An account needs at least one way to sign in');
 });
 
 userSchema.methods.toPublic = function toPublic() {

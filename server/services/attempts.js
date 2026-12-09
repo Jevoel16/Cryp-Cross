@@ -87,7 +87,7 @@ async function openAttempt(user) {
   const attempt = await Attempt.findOneAndUpdate(
     { user: user._id, date: puzzle.date },
     { $setOnInsert: { user: user._id, date: puzzle.date, startedAt: new Date(), grid: [] } },
-    { upsert: true, new: true },
+    { upsert: true, returnDocument: 'after' },
   );
   return publicAttempt(attempt);
 }
@@ -96,7 +96,8 @@ async function openAttempt(user) {
 async function writeWhileStarted(user, date, event, update) {
   const filter = { user: user._id, date };
   const attempt =
-    (await Attempt.findOneAndUpdate(whileStarted(filter), update, { new: true })) || (await Attempt.findOne(filter));
+    (await Attempt.findOneAndUpdate(whileStarted(filter), update, { returnDocument: 'after' })) ||
+    (await Attempt.findOne(filter));
   if (!nextAttemptStatus(attemptStatus(attempt), event)) throw notStarted();
   return attempt;
 }
@@ -144,7 +145,7 @@ async function submitGrid(user, body) {
   const solved = await Attempt.findOneAndUpdate(
     whileStarted(filter),
     { $set: { grid, solvedAt, timeMs } },
-    { new: true },
+    { returnDocument: 'after' },
   );
   if (!solved) throw alreadySolved();
   if (user.isDemo) return { solved: true, timeMs, rank: null };
