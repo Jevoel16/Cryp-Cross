@@ -1,6 +1,15 @@
 # Contributing
 
-Thanks for taking a look. Small fixes and ideas are welcome; for anything bigger, open an issue first so we can agree on it.
+Thanks for taking a look at Cryp-Cross. Small fixes and ideas are welcome. For anything bigger, open an issue first so we can agree on it before you spend time on it.
+
+## Ground rules
+
+- Be kind and keep feedback about the work. The [Code of Conduct](CODE_OF_CONDUCT.md) applies everywhere in this project.
+- Report security problems privately, as described in [SECURITY.md](SECURITY.md), never in a public issue.
+
+## Reporting a bug or asking for a feature
+
+Use the issue templates on the [Issues](https://github.com/Jevoel16/Cryp-Cross/issues/new/choose) tab. For a bug, include the steps to reproduce it, what you expected and what happened. For anything else, email me at [sprucetrap16@gmail.com](mailto:sprucetrap16@gmail.com).
 
 ## Setup
 
@@ -19,8 +28,19 @@ That starts the API on port 5000 with an in-memory database and the site on http
 
 ## Before you open a pull request
 
-- Run `npm run lint`, `npm run format:check`, `npm test` and `npm test --prefix server`.
-- Add a test for every bug fix and every new function with logic.
-- Update the README and the matching file in `docs/` with every change.
+- Run the checks and make sure they pass:
 
-By contributing you agree that your changes are covered by the project's [license](LICENSE).
+  ```bash
+  npm run lint
+  npm run format:check
+  npm test
+  npm test --prefix server
+  ```
+
+- Add a test for every bug fix and every new function with logic.
+- Update the README in the same pull request if your change affects it (setup, features, screenshots, tech stack).
+- Keep the pull request to one change, and fill in the pull request template.
+
+## License
+
+Cryp-Cross uses the [Sprucetrap Source-Available License](LICENSE). By submitting a contribution, you agree to its section 6: the maintainer may use, change and relicense your contribution as part of the project.
