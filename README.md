@@ -16,7 +16,7 @@
 </div>
 
 <p align="center">
-  <img src="docs/images/hero.png" width="100%" alt="Play page with today's encrypted crossword and the decoder beside it" />
+  <img src="docs/images/hero.png" width="100%" alt="Play page on an Atbash day: the crossword grid, and beside it the mirror key half filled in with the clue partly decoded" />
 </p>
 
 <p align="center">
@@ -37,10 +37,10 @@ Cryp-Cross is a free daily crossword where every clue is encrypted. Each day the
 <table>
   <tr>
     <td width="50%" align="center"><b>Home</b><br><a href="docs/images/home.png"><img src="docs/images/home.png" width="100%" alt="Home page with the headline, a sample board with a decoded clue, and the Decode, Fill, Race steps"></a></td>
-    <td width="50%" align="center"><b>Play</b><br><a href="docs/images/play.png"><img src="docs/images/play.png" width="100%" alt="Play page with the crossword grid and the decoder beside it"></a></td>
+    <td width="50%" align="center"><b>Play</b><br><a href="docs/images/play.png"><img src="docs/images/play.png" width="100%" alt="Play page with the crossword grid and the finished Atbash mirror key decoding the clue"></a></td>
   </tr>
   <tr>
-    <td width="50%" align="center"><b>How it works</b><br><a href="docs/images/how-it-works.png"><img src="docs/images/how-it-works.png" width="100%" alt="How it works page explaining the three ciphers"></a></td>
+    <td width="50%" align="center"><b>How it works</b><br><a href="docs/images/how-it-works.png"><img src="docs/images/how-it-works.png" width="100%" alt="How it works page running one clue through a Caesar shift slider and the Atbash mirror strip"></a></td>
     <td width="50%" align="center"><b>Leaderboard</b><br><a href="docs/images/leaderboard.png"><img src="docs/images/leaderboard.png" width="100%" alt="Leaderboard page for today's puzzle"></a></td>
   </tr>
   <tr>
@@ -48,12 +48,11 @@ Cryp-Cross is a free daily crossword where every clue is encrypted. Each day the
     <td width="50%" align="center"><b>Log in</b><br><a href="docs/images/login.png"><img src="docs/images/login.png" width="100%" alt="Log in page with GitHub and Google buttons, username login and the demo account"></a></td>
   </tr>
   <tr>
-    <td width="50%" align="center"><b>Team</b><br><a href="docs/images/team.png"><img src="docs/images/team.png" width="100%" alt="Team page with one card per person"></a></td>
     <td width="50%" align="center"><b>Light mode</b><br><a href="docs/images/light-mode.png"><img src="docs/images/light-mode.png" width="100%" alt="Home page in the light theme"></a></td>
+    <td width="50%" align="center"><b>Account (demo)</b><br><a href="docs/images/account.png"><img src="docs/images/account.png" width="100%" alt="Account page of the demo account with its stats"></a></td>
   </tr>
   <tr>
-    <td width="50%" align="center"><b>Phone (light and dark)</b><br><a href="docs/images/phone.png"><img src="docs/images/phone.png" width="100%" alt="Play page on a phone in the light and dark themes, side by side"></a></td>
-    <td width="50%" align="center"><b>Account (demo)</b><br><a href="docs/images/account.png"><img src="docs/images/account.png" width="100%" alt="Account page of the demo account with its stats"></a></td>
+    <td colspan="2" align="center"><b>Phone (light and dark)</b><br><a href="docs/images/phone.png"><img src="docs/images/phone.png" width="60%" alt="Play page on a phone in the light and dark themes, side by side"></a></td>
   </tr>
 </table>
 
@@ -62,7 +61,7 @@ Cryp-Cross is a free daily crossword where every clue is encrypted. Each day the
 ## Features
 
 - One new encrypted crossword for everyone, every day
-- A built-in decoder for Caesar, Atbash and Vigenère clues
+- A built-in decoder for each cipher: a Caesar shift slider, an Atbash mirror key you fill in yourself, and a Vigenère keyword box
 - Play as a guest, try the demo account, or sign in with GitHub or Google (no email stored)
 - Progress saved as you type, with Check to mark right and wrong clues
 - Server-timed solves on a daily leaderboard, plus streaks and stats
@@ -135,7 +134,7 @@ Defaults and details: [docs/configuration.md](docs/configuration.md).
 ## Usage
 
 1. Open **Play** (`/play`). The decoder names today's cipher.
-2. Pick a clue and decode it: move the Caesar slider, read the Atbash output, or solve the Vigenère key clue and type the keyword.
+2. Pick a clue and decode it: move the Caesar slider, fill in the Atbash mirror key (A is Z, B is Y …) until the clue reads, or solve the Vigenère key clue and type the keyword.
 3. Type the answer. Tab or Enter jumps to the next clue.
 4. **Check** marks each clue right or wrong. **Submit** records your time once the grid is full.
 5. Sign in with GitHub or Google before you start to save progress and get ranked on the **Leaderboard**. To look around without an account, use the demo account on the **Log in** page.
