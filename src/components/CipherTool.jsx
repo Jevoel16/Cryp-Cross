@@ -1,16 +1,18 @@
 import { useState } from 'react';
-import { atbashDecode, caesarDecode, CIPHER_INFO, vigenereDecode } from '../lib/ciphers';
+import AtbashKey from './AtbashKey';
+import { applyKey, caesarDecode, CIPHER_INFO, vigenereDecode } from '../lib/ciphers';
 
 // Decoder workbench for the day's cipher. `text` is the selected clue's cipher text.
 export default function CipherTool({ cipher, text }) {
   const [shift, setShift] = useState(1);
   const [showAll, setShowAll] = useState(false);
   const [keyword, setKeyword] = useState('');
+  const [mirrorKey, setMirrorKey] = useState({});
   const info = CIPHER_INFO[cipher.type];
 
   let output = null;
   if (cipher.type === 'caesar') output = caesarDecode(text, shift);
-  if (cipher.type === 'atbash') output = atbashDecode(text);
+  if (cipher.type === 'atbash') output = applyKey(text, mirrorKey);
   if (cipher.type === 'vigenere') output = vigenereDecode(text, keyword);
 
   return (
@@ -38,6 +40,8 @@ export default function CipherTool({ cipher, text }) {
           />
         </div>
       )}
+
+      {cipher.type === 'atbash' && <AtbashKey text={text} value={mirrorKey} onChange={setMirrorKey} />}
 
       {cipher.type === 'vigenere' && (
         <div className="form-group">

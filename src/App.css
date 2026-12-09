@@ -1233,6 +1233,65 @@ input[type='range'] {
   color: var(--text-muted);
 }
 
+.atbash-key {
+  margin: var(--space-3) 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.atbash-key legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.key-boxes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));
+  gap: var(--space-1);
+}
+
+.key-box {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+
+.key-cipher {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--cipher);
+}
+
+.key-box input {
+  width: 100%;
+  height: var(--target);
+  padding: 0;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: var(--text-md);
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--cell-text);
+  background: var(--cell-bg);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xs);
+}
+
+.key-box input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.key-count {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
 .clue-lists {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

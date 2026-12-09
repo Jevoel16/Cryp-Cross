@@ -16,16 +16,33 @@ export const caesarDecode = (text, shift) => mapLetters(text, (n) => mod26(n - s
 
 export const atbashDecode = (text) => mapLetters(text, (n) => 25 - n);
 
-// Returns null when the key has no letters yet, so the UI can prompt for one.
-export function vigenereDecode(text, key) {
-  const shifts = String(key || '')
+const keyShifts = (key) =>
+  String(key || '')
     .toUpperCase()
     .replace(/[^A-Z]/g, '')
     .split('')
     .map((c) => c.charCodeAt(0) - 65);
+
+// Returns null when the key has no letters yet, so the UI can prompt for one.
+export function vigenereDecode(text, key) {
+  const shifts = keyShifts(key);
   if (!shifts.length) return null;
   return mapLetters(text, (n, i) => mod26(n - shifts[i % shifts.length]));
 }
+
+export function vigenereEncode(text, key) {
+  const shifts = keyShifts(key);
+  if (!shifts.length) return null;
+  return mapLetters(text, (n, i) => mod26(n + shifts[i % shifts.length]));
+}
+
+// Substitution with a partial key ({ cipher letter: plain letter }); unknown letters show as '_'.
+export const applyKey = (text, key) =>
+  text.replace(/[A-Za-z]/g, (ch) => {
+    const plain = key[ch.toUpperCase()];
+    if (!plain) return '_';
+    return ch <= 'Z' ? plain : plain.toLowerCase();
+  });
 
 export const CIPHER_INFO = {
   caesar: {
@@ -34,7 +51,7 @@ export const CIPHER_INFO = {
   },
   atbash: {
     name: 'Atbash',
-    help: 'The alphabet is mirrored: A is Z, B is Y, C is X and so on. Apply the same mirror to read a clue.',
+    help: 'The alphabet is mirrored: A is Z, B is Y, C is X and so on. Fill in the plain letter under each cipher letter; the clue reads out as you go.',
   },
   vigenere: {
     name: 'Vigenere',
