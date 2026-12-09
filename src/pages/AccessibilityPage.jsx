@@ -21,13 +21,13 @@ export default function AccessibilityPage() {
       </article>
       <article>
         <h2>What has been checked</h2>
-        <p>Last checked on 17 November 2026, on every public page:</p>
+        <p>Last checked on 9 December 2026, on every public page:</p>
         <ul>
           <li>Lighthouse Accessibility score of 100</li>
           <li>No violations reported by axe-core</li>
           <li>
-            A keyboard-only run through the main flow: open today&apos;s puzzle, fill the grid, switch clues, submit,
-            sign in
+            A keyboard-only run through the main flow: open today&apos;s puzzle, fill the grid, switch clues, fill the
+            Atbash key, submit, sign in
           </li>
           <li>Touch targets of at least 44 by 44 pixels, and no sideways scrolling at 360 pixels wide</li>
           <li>Right and wrong answers shown with a symbol and text, not colour alone</li>

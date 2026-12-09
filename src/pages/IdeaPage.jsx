@@ -1,6 +1,15 @@
 import { Link } from 'react-router-dom';
 import SectionWrapper from '../components/SectionWrapper';
+import { AtbashDemo, CaesarDemo, PlainClue, VigenereDemo } from '../components/CipherDemos';
 import usePageMeta from '../usePageMeta';
+
+const RULES = [
+  'A new puzzle at midnight, the same grid and cipher for everyone.',
+  'Check marks each clue right or wrong. It never shows an answer.',
+  'Signed in, the server times your solve from the moment you open the puzzle. The fastest times make the leaderboard.',
+  "As a guest you can play, check and submit, but your time isn't ranked.",
+  'Solve on back-to-back days to build a streak. Past days stay in the archive with their answers.',
+];
 
 export default function IdeaPage() {
   usePageMeta({
@@ -10,47 +19,36 @@ export default function IdeaPage() {
     path: '/idea',
   });
   return (
-    <SectionWrapper title="Cryp-Cross: How It Works">
-      <article>
-        <h2>The idea</h2>
-        <p>
-          Crosswords test vocabulary; ciphers test pattern spotting. Cryp-Cross combines both: before you can answer a
-          clue, you have to decrypt it. Everyone gets the same puzzle each day, so you can compare solves with friends.
-        </p>
-      </article>
-      <article>
-        <h2>The daily ciphers</h2>
-        <ul>
-          <li>
-            <strong>Caesar shift</strong>: every letter moves the same number of places. The shift is secret, so try all
-            25.
-          </li>
-          <li>
-            <strong>Atbash</strong>: the alphabet is mirrored, A↔Z, B↔Y. The gentlest day of the week.
-          </li>
-          <li>
-            <strong>Vigenère</strong>: a keyword shifts each letter by a different amount. Solve the plain-text key clue
-            first to get the keyword.
-          </li>
-        </ul>
-      </article>
-      <article>
-        <h2>Features</h2>
-        <ul>
-          <li>A fresh crossword generated every day, the same for everyone</li>
-          <li>A decoder workbench for the day&apos;s cipher</li>
-          <li>Guest play: check and submit today&apos;s puzzle without an account (unranked)</li>
-          <li>
-            Free accounts through GitHub or Google sign-in (no email address stored), with an optional username +
-            password login
-          </li>
-          <li>Saved progress, answer checking and server-timed submissions</li>
-          <li>Daily leaderboard, solve streaks and an archive of past puzzles</li>
-        </ul>
-        <p>
-          Ready? <Link to="/play">Play today&apos;s puzzle</Link>.
-        </p>
-      </article>
+    <SectionWrapper title="How It Works" className="how-page">
+      <p className="lead">
+        Crosswords test vocabulary; ciphers test pattern spotting. In Cryp-Cross every clue is locked with the
+        day&apos;s cipher, so you decode it before you can answer it.
+      </p>
+
+      <section aria-labelledby="locks-title">
+        <h2 id="locks-title">One clue, three locks</h2>
+        <PlainClue />
+        <div className="cipher-demos">
+          <CaesarDemo />
+          <AtbashDemo />
+          <VigenereDemo />
+        </div>
+      </section>
+
+      <section aria-labelledby="rules-title">
+        <h2 id="rules-title">The rules</h2>
+        <ol className="rule-list">
+          {RULES.map((rule) => (
+            <li key={rule}>{rule}</li>
+          ))}
+        </ol>
+      </section>
+
+      <p className="how-cta">
+        <Link to="/play" className="primary-btn">
+          Play today&apos;s puzzle
+        </Link>
+      </p>
     </SectionWrapper>
   );
 }

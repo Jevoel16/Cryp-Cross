@@ -6,7 +6,7 @@ Step-by-step flows for each kind of user. For running the app locally, see the R
 
 1. Open **Play** (`/play`). The title shows today's date; the decoder names today's cipher.
 2. Click a cell (click it again or press Space to switch across/down) and pick a clue from the lists. The decoder shows the selected clue.
-3. Decode it: move the Caesar slider until the clue reads as English, read the Atbash output, or (Vigenère) solve the plain key clue and type that keyword.
+3. Decode it: move the Caesar slider until the clue reads as English, fill in the Atbash mirror key (A is Z, B is Y …) until the clue reads, or (Vigenère) solve the plain key clue and type that keyword.
 4. Type the answer. Tab or Enter jumps to the next clue. Your letters stay after a refresh, and the guest timer starts with your first letter.
 5. **Check** marks each clue green or red; **Submit** (once every cell is filled) shows "Solved in 4:12 · not ranked". Guest solves never appear on the leaderboard.
 
@@ -29,7 +29,7 @@ Step-by-step flows for each kind of user. For running the app locally, see the R
 ## Visitor flow
 
 1. **Home** (`/`): introduction to Cryp-Cross.
-2. **How it works** (`/idea`): the three ciphers and the features.
+2. **How it works** (`/idea`): one clue run through each cipher (move the Caesar slider, type your own Vigenère keyword) and the rules.
 3. **Accessibility** (`/accessibility`, in the header): the WCAG 2.2 AA target, what was checked, known gaps and how to report a problem.
 4. Use the three theme buttons in the header: System follows your device, Light and Dark stay until you change them. On a phone, the menu button opens the page links.
 

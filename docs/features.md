@@ -4,14 +4,14 @@ The full feature list of Cryp-Cross, frontend and backend.
 
 **Frontend (React)**
 - **Play page** (`/play`): today's grid with keyboard and touch input (letters, Backspace, arrows, Space to switch direction, Tab/Enter for the next clue), across/down clue lists, and the current clue above the grid
-- **Decoder workbench** for the day's cipher: a Caesar shift slider with an "all 25 shifts" view, Atbash, and Vigenère with a keyword box and the plain key clue
+- **Decoder workbench** for the day's cipher: a Caesar shift slider with an "all 25 shifts" view, an Atbash mirror key the player fills in letter by letter (the clue reads out as they go), and Vigenère with a keyword box and the plain key clue
 - Unsaved letters are kept per browser, so a refresh doesn't lose them
 - **Guest play**: without an account, **Check** and **Submit** still work and a timer runs in the browser, but the solve is unranked: nothing is stored on the server
 - **For signed-in players**: progress saved to the server as you type, a running timer, **Check** (marks each clue right, wrong or unfinished without revealing answers) and **Submit** (one timed solve per day, then the grid locks)
 - **Leaderboard** (`/leaderboard`): today's fastest solves, or any past day with `?date=YYYY-MM-DD`
 - **Archive** (`/puzzles`, `/puzzles/:date`): past days with the solution, decoded clues and the cipher key
 - **Account stats**: puzzles solved, current and best streak, best time and recent solves
-- Info pages: Home, How it works (`/idea`) and an accessibility statement (`/accessibility`), both linked from the header
+- Info pages: Home, How it works (`/idea`, live Caesar, Atbash and Vigenère demos on one clue) and an accessibility statement (`/accessibility`), both linked from the header
 - **Demo account** on the Log in page: one click signs in a shared account that saves progress and is timed, but is never ranked and cannot change its own settings
 - **Accounts through GitHub or Google only**: the first sign-in creates the account (no email address is asked for or stored). Buttons appear only for providers configured on the API.
 - **Account page**: change the username, add or change a password for username + password login, connect or disconnect GitHub/Google, and see your stats

@@ -1290,6 +1290,199 @@ input[type='range'] {
   color: var(--text-muted);
 }
 
+/* How it works: one clue through each cipher. */
+.how-page .lead {
+  max-width: 40em;
+}
+
+.how-page section + section {
+  margin-top: var(--space-7);
+}
+
+.demo-clue {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+  margin: 0 0 var(--space-5);
+}
+
+.demo-clue .crossword-grid {
+  --cell: 40px;
+  order: -1;
+  cursor: default;
+}
+
+.demo-clue figcaption {
+  color: var(--text-muted);
+}
+
+.demo-clue strong {
+  font-family: var(--font-mono);
+  color: var(--text);
+}
+
+.cipher-demos {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.cipher-demo {
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+}
+
+article.cipher-demo + article.cipher-demo {
+  margin-top: 0;
+}
+
+.cipher-demo h3 {
+  margin: 0 0 var(--space-1);
+}
+
+.cipher-demo > p {
+  margin: 0 0 var(--space-3);
+  max-width: 44em;
+  color: var(--text-muted);
+}
+
+.cipher-demo .form-group {
+  max-width: 320px;
+  margin-bottom: var(--space-3);
+}
+
+.demo-keyword input {
+  max-width: 12ch;
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+}
+
+.letter-strip,
+.vigenere-table {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.letter-pair,
+.vigenere-col {
+  display: grid;
+  justify-items: center;
+  min-width: 24px;
+  padding: var(--space-1) 2px;
+  border-radius: var(--radius-xs);
+  font-family: var(--font-mono);
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.letter-pair {
+  background: var(--cell-bg);
+  border: 1px solid var(--border);
+}
+
+.letter-pair:hover {
+  border-color: var(--accent);
+}
+
+.pair-plain {
+  color: var(--text);
+}
+
+.pair-cipher {
+  border-top: 1px solid var(--border);
+}
+
+.vigenere-table {
+  gap: var(--space-3);
+}
+
+.vigenere-word {
+  display: flex;
+  gap: 2px;
+}
+
+.vigenere-col {
+  background: var(--cell-bg);
+  border: 1px solid var(--border);
+}
+
+.vigenere-key,
+.vigenere-shift,
+.vigenere-rows {
+  color: var(--text-muted);
+}
+
+.vigenere-shift {
+  font-size: var(--text-xs);
+  line-height: 1.9;
+}
+
+.vigenere-rows {
+  justify-items: start;
+  background: none;
+  border-color: transparent;
+  font-family: var(--font-sans);
+  font-weight: 500;
+}
+
+.demo-output {
+  margin: var(--space-3) 0 0;
+}
+
+.demo-label {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.demo-output code {
+  font-size: var(--text-md);
+  font-weight: 700;
+}
+
+.rule-list {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 44em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: rule;
+}
+
+/* Numbers sit in a grid cell, like a clue number. */
+.rule-list li {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  counter-increment: rule;
+}
+
+.rule-list li::before {
+  content: counter(rule);
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-xs);
+  background: var(--cell-bg);
+  border: 1px solid var(--border-strong);
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: var(--text-sm);
+}
+
+.how-cta {
+  margin: var(--space-7) 0 0;
+}
+
 .clue-lists {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
