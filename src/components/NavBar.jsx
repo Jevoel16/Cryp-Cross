@@ -9,7 +9,6 @@ const NAV_ITEMS = [
   { path: '/leaderboard', label: 'Leaderboard' },
   { path: '/puzzles', label: 'Archive' },
   { path: '/idea', label: 'How it works' },
-  { path: '/accessibility', label: 'Accessibility' },
 ];
 
 const THEME_ICONS = { system: MonitorIcon, light: SunIcon, dark: MoonIcon };

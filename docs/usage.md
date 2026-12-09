@@ -24,7 +24,7 @@ Step-by-step flows for each kind of user. For running the app locally, see the R
 
 1. **Home** (`/`): introduction to Cryp-Cross.
 2. **How it works** (`/idea`): one clue run through each cipher (move the Caesar slider, type your own Vigenère keyword) and the rules.
-3. **Accessibility** (`/accessibility`, in the header): the WCAG 2.2 AA target, what was checked, known gaps and how to report a problem.
+3. **Accessibility** (`/accessibility`, in the footer): the WCAG 2.2 AA target, what was checked, known gaps and how to report a problem.
 4. Use the three theme buttons in the header: System follows your device, Light and Dark stay until you change them. On a phone, the menu button opens the page links.
 
 [Back to README](../README.md)

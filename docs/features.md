@@ -11,7 +11,7 @@ The full feature list of Cryp-Cross, frontend and backend.
 - **Leaderboard** (`/leaderboard`): today's fastest solves, or any past day with `?date=YYYY-MM-DD`
 - **Archive** (`/puzzles`, `/puzzles/:date`): past days with the solution, decoded clues and the cipher key
 - **Account stats**: puzzles solved, current and best streak, best time and recent solves
-- Info pages: Home, How it works (`/idea`, live Caesar, Atbash and Vigenère demos on one clue) and an accessibility statement (`/accessibility`), both linked from the header
+- Info pages: Home, How it works (`/idea`, live Caesar, Atbash and Vigenère demos on one clue) and an accessibility statement (`/accessibility`); How it works is in the header, Accessibility in the footer
 - **Accounts through GitHub or Google only**: the first sign-in creates the account (no email address is asked for or stored). Buttons appear only for providers configured on the API.
 - **Account page**: change the username, add or change a password for username + password login, connect or disconnect GitHub/Google, and see your stats
 - **Plain, consistent design**: one set of spacing, type, radius and colour tokens; a lime accent (from the puzzle-piece logo) only for actions and state, cyan only for cipher text; Space Grotesk for the interface and JetBrains Mono only for cipher text, the grid and numbers. No decorative glows, gradients or animations.
