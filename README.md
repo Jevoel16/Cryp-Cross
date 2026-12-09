@@ -45,11 +45,11 @@ Cryp-Cross is a free daily crossword where every clue is encrypted. Each day the
   </tr>
   <tr>
     <td width="50%" align="center"><b>Past puzzles</b><br><a href="docs/images/past-puzzles.png"><img src="docs/images/past-puzzles.png" width="100%" alt="Archive of past puzzles and their leaderboards"></a></td>
-    <td width="50%" align="center"><b>Log in</b><br><a href="docs/images/login.png"><img src="docs/images/login.png" width="100%" alt="Log in page with GitHub and Google buttons, username login and the demo account"></a></td>
+    <td width="50%" align="center"><b>Log in</b><br><a href="docs/images/login.png"><img src="docs/images/login.png" width="100%" alt="Log in page with GitHub and Google buttons and username login"></a></td>
   </tr>
   <tr>
     <td width="50%" align="center"><b>Light mode</b><br><a href="docs/images/light-mode.png"><img src="docs/images/light-mode.png" width="100%" alt="Home page in the light theme"></a></td>
-    <td width="50%" align="center"><b>Account (demo)</b><br><a href="docs/images/account.png"><img src="docs/images/account.png" width="100%" alt="Account page of the demo account with its stats"></a></td>
+    <td width="50%" align="center"><b>Account</b><br><a href="docs/images/account.png"><img src="docs/images/account.png" width="100%" alt="Account page with the username, connected accounts, password form and stats"></a></td>
   </tr>
   <tr>
     <td colspan="2" align="center"><b>Phone (light and dark)</b><br><a href="docs/images/phone.png"><img src="docs/images/phone.png" width="60%" alt="Play page on a phone in the light and dark themes, side by side"></a></td>
@@ -62,7 +62,7 @@ Cryp-Cross is a free daily crossword where every clue is encrypted. Each day the
 
 - One new encrypted crossword for everyone, every day
 - A built-in decoder for each cipher: a Caesar shift slider, an Atbash mirror key you fill in yourself, and a Vigenère keyword box
-- Play as a guest, try the demo account, or sign in with GitHub or Google (no email stored)
+- Play as a guest, or sign in with GitHub or Google (no email stored)
 - Progress saved as you type, with Check to mark right and wrong clues
 - Server-timed solves on a daily leaderboard, plus streaks and stats
 - An archive of past puzzles with their solutions and leaderboards
@@ -123,7 +123,6 @@ The API reads `server/.env` (template: [`server/.env.example`](server/.env.examp
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | API | Enables Google sign-in |
 | `API_URL`, `PORT`, `TRUST_PROXY`, `NODE_ENV` | API | Hosting options |
 | `PUZZLE_TZ`, `MIN_SOLVE_SECONDS`, `AUTH_RATE_LIMIT`, `OAUTH_RATE_LIMIT` | API | Puzzle day, minimum solve time and rate limits |
-| `DEMO_ACCOUNT` | API | Shared demo account on the Log in page (`on` by default, `off` to disable) |
 | `VITE_API_URL` | Frontend | API base URL when it is on another origin (empty means same origin) |
 | `VITE_SITE_URL` | Frontend | Public site URL for canonical links and `sitemap.xml` |
 
@@ -137,7 +136,7 @@ Defaults and details: [docs/configuration.md](docs/configuration.md).
 2. Pick a clue and decode it: move the Caesar slider, fill in the Atbash mirror key (A is Z, B is Y …) until the clue reads, or solve the Vigenère key clue and type the keyword.
 3. Type the answer. Tab or Enter jumps to the next clue.
 4. **Check** marks each clue right or wrong. **Submit** records your time once the grid is full.
-5. Sign in with GitHub or Google before you start to save progress and get ranked on the **Leaderboard**. To look around without an account, use the demo account on the **Log in** page.
+5. Sign in with GitHub or Google before you start to save progress and get ranked on the **Leaderboard**. Without an account you can still play every puzzle as a guest.
 
 More: [player and account flows](docs/usage.md), [API reference](docs/api.md), [architecture notes](docs/architecture.md), [state machines](docs/state-machines.md), [security](docs/security.md), [performance](docs/performance.md), [deployment](docs/deployment.md), [troubleshooting](docs/troubleshooting.md).
 
