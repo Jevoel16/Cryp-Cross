@@ -48,7 +48,7 @@ export default function IdeaPage() {
           <li>Daily leaderboard, solve streaks and an archive of past puzzles</li>
         </ul>
         <p>
-          Ready? <Link to="/play">Play today&apos;s puzzle</Link> or <Link to="/team">meet the team</Link>.
+          Ready? <Link to="/play">Play today&apos;s puzzle</Link>.
         </p>
       </article>
     </SectionWrapper>

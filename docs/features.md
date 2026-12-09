@@ -11,7 +11,7 @@ The full feature list of Cryp-Cross, frontend and backend.
 - **Leaderboard** (`/leaderboard`): today's fastest solves, or any past day with `?date=YYYY-MM-DD`
 - **Archive** (`/puzzles`, `/puzzles/:date`): past days with the solution, decoded clues and the cipher key
 - **Account stats**: puzzles solved, current and best streak, best time and recent solves
-- Info pages: Home, How it works (`/idea`), Team and an accessibility statement (`/accessibility`)
+- Info pages: Home, How it works (`/idea`) and an accessibility statement (`/accessibility`), both linked from the header
 - **Demo account** on the Log in page: one click signs in a shared account that saves progress and is timed, but is never ranked and cannot change its own settings
 - **Accounts through GitHub or Google only**: the first sign-in creates the account (no email address is asked for or stored). Buttons appear only for providers configured on the API.
 - **Account page**: change the username, add or change a password for username + password login, connect or disconnect GitHub/Google, and see your stats
@@ -19,13 +19,13 @@ The full feature list of Cryp-Cross, frontend and backend.
 - Home page with a sample board and a decoded example clue, today's cipher at a glance, and a Decode / Fill / Race walkthrough
 - Play page with a highlighted cursor and active entry, right/wrong marks, a Ranked or Guest badge with a timer, and a decoder panel that stays in view beside the grid
 - Leaderboard with gold, silver and bronze ranks and your own row highlighted; stat tiles on the Account page
-- Sticky header with a mobile menu, a skip link, visible focus rings and `prefers-reduced-motion` support (animations and team auto-advance off, with a pause button)
+- Sticky header with a mobile menu, a skip link, visible focus rings and `prefers-reduced-motion` support (animations off)
 - Loading skeletons that reserve space (no layout shift), plus empty and error states for every async view
-- One SVG icon set (2px strokes, 18px) for the theme picker, menu, timer and team arrows
+- One SVG icon set (2px strokes, 18px) for the theme picker, menu and timer
 - Three theme buttons in the header: System (follows the device), Light and Dark. Light and Dark are saved in `localStorage`; System clears the saved value. `public/theme.js` applies a saved choice before the first paint, so there is no flash.
 - Client-side routing with React Router and a 404 page
 - SEO: a unique title, description and canonical URL per page, `noindex` on the error page, JSON-LD, Open Graph tags, `llms.txt`, and a `sitemap.xml` + `robots.txt` generated at build time
-- Optimized assets: WebP team photos at display size and correctly sized app icons
+- Optimized assets: a WebP logo at display size and correctly sized app icons
 - Production security headers via `vercel.json` on Vercel or `serve.json` when self-hosting (CSP, HSTS, `nosniff`, frame blocking) and long-term caching for hashed static files
 
 **Backend (Express)**

@@ -13,7 +13,6 @@ Measured on 2026-11-17 with Lighthouse 12.8.2 (simulated slow 4G, 4x CPU slowdow
 | Leaderboard (`/leaderboard`) | 97 | 100 | 96 | 100 | 1.7s | 2.4s | 20ms | 0.004 |
 | Past puzzles (`/puzzles`) | 98 | 100 | 96 | 100 | 1.7s | 2.3s | 0ms | 0.004 |
 | How it works (`/idea`) | 98 | 100 | 96 | 100 | 1.7s | 2.2s | 10ms | 0.004 |
-| Team (`/team`) | 98 | 100 | 96 | 100 | 1.7s | 2.2s | 10ms | 0.004 |
 | Accessibility (`/accessibility`) | 98 | 100 | 96 | 100 | 1.7s | 2.2s | 10ms | 0.004 |
 | Log in (`/login`) | 97 | 100 | 96 | 66 | 1.7s | 2.5s | 0ms | 0.004 |
 | 404 | 98 | 100 | 96 | 66 | 1.7s | 2.3s | 0ms | 0.004 |
@@ -52,7 +51,7 @@ npx lighthouse http://localhost:3000/ --view
 |------|-----|---------|
 | Initial JavaScript (`index-*.js`) | 270 KB | 87.0 KB |
 | Stylesheet (`index-*.css`) | 28.5 KB | 6.0 KB |
-| Route chunks, loaded on demand (Accessibility, Account, Archive, How it works, Leaderboard, Log in, Team) | 1–8 KB each | 0.6–2.6 KB each |
+| Route chunks, loaded on demand (Accessibility, Account, Archive, How it works, Leaderboard, Log in) | 1–8 KB each | 0.6–2.6 KB each |
 
 Home and Play are in the initial bundle; every other route is lazy-loaded.
 

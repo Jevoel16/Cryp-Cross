@@ -10,7 +10,6 @@ const PUBLIC_ROUTES = [
   { path: '/leaderboard', priority: '0.7' },
   { path: '/puzzles', priority: '0.5' },
   { path: '/idea', priority: '0.8' },
-  { path: '/team', priority: '0.6' },
   { path: '/accessibility', priority: '0.3' },
 ];
 

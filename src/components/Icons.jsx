@@ -47,26 +47,6 @@ export function ClockIcon() {
   );
 }
 
-export function ChevronIcon({ direction }) {
-  return <Icon>{direction === 'left' ? <path d="M15 6l-6 6 6 6" /> : <path d="M9 6l6 6-6 6" />}</Icon>;
-}
-
-export function PauseIcon() {
-  return (
-    <Icon>
-      <path d="M9 6v12M15 6v12" />
-    </Icon>
-  );
-}
-
-export function PlayIcon() {
-  return (
-    <Icon>
-      <path d="M8 5.5v13l10.5-6.5z" />
-    </Icon>
-  );
-}
-
 export function MonitorIcon() {
   return (
     <Icon>
