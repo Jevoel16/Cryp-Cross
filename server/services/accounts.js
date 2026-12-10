@@ -5,6 +5,7 @@ const { USERNAME } = require('../lib/validate');
 const { HttpError } = require('../lib/httpError');
 
 const BCRYPT_ROUNDS = 12;
+const DUPLICATE_KEY = 11000;
 // Compared against when the username is unknown so login takes the same time either way.
 const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', BCRYPT_ROUNDS);
 
@@ -27,7 +28,7 @@ async function changeUsername(user, username) {
     await user.save();
   } catch (error) {
     // Two players can pass the check above at once; the unique index decides.
-    if (error.code === 11000) throw usernameTaken();
+    if (error.code === DUPLICATE_KEY) throw usernameTaken();
     throw error;
   }
   return user;
@@ -89,9 +90,18 @@ async function resolveOAuthAccount(provider, profile, linkUser) {
   if (owner) return { user: owner };
 
   // Matched by provider ID only (no email); players link providers from the Account page.
-  const user = new User({ username: await uniqueUsername(profile.usernameHint), [field]: profile.providerId });
-  await user.save();
-  return { user };
+  // A double-clicked sign-in or a username taken in between hits a unique index, so look again and retry.
+  for (let tries = 1; ; tries++) {
+    try {
+      const user = new User({ username: await uniqueUsername(profile.usernameHint), [field]: profile.providerId });
+      await user.save();
+      return { user };
+    } catch (error) {
+      if (error.code !== DUPLICATE_KEY || tries === 3) throw error;
+      const winner = await User.findOne({ [field]: profile.providerId });
+      if (winner) return { user: winner };
+    }
+  }
 }
 
 // Disconnects a provider, unless it is the account's only way to sign in.

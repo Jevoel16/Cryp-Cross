@@ -5,7 +5,7 @@ const { startDb, clearDb, stopDb, listen, createClient } = require('./helpers/db
 const { APP_URL, setUpProviders, signIn } = require('./helpers/oauth');
 const { createApp } = require('../app');
 const User = require('../models/user');
-const { usernameBase } = require('../services/accounts');
+const { usernameBase, resolveOAuthAccount } = require('../services/accounts');
 
 describe('usernameBase', () => {
   test('turns provider names into valid usernames', () => {
@@ -227,6 +227,33 @@ describe('sign in with GitHub and Google', () => {
         .status,
       200,
     );
+  });
+});
+
+describe('first GitHub/Google sign-in races', () => {
+  before(startDb);
+  after(stopDb);
+  beforeEach(clearDb);
+
+  test('two callbacks for the same new user at once make one account', async () => {
+    const profile = { providerId: '42', usernameHint: 'octocat' };
+    const results = await Promise.all([
+      resolveOAuthAccount('github', profile, null),
+      resolveOAuthAccount('github', profile, null),
+    ]);
+    assert.ok(results[0].user._id.equals(results[1].user._id));
+    assert.equal(await User.countDocuments({}), 1);
+  });
+
+  test('two new users wanting the same username both get an account', async () => {
+    const results = await Promise.all([
+      resolveOAuthAccount('github', { providerId: '1', usernameHint: 'sam' }, null),
+      resolveOAuthAccount('google', { providerId: '2', usernameHint: 'sam' }, null),
+    ]);
+    const names = results.map((r) => r.user.username);
+    assert.equal(new Set(names).size, 2);
+    assert.ok(names.includes('sam'));
+    assert.equal(await User.countDocuments({}), 2);
   });
 });
 
