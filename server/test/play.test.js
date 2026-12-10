@@ -6,7 +6,7 @@ const DailyPuzzle = require('../models/dailyPuzzle');
 const Attempt = require('../models/attempt');
 const User = require('../models/user');
 const bcrypt = require('bcryptjs');
-const { streaks } = require('../services/attempts');
+const { streaks, solveRank } = require('../services/attempts');
 const { dayKey, previousDayKey } = require('../puzzle/dayKey');
 
 describe('streaks', () => {
@@ -318,5 +318,33 @@ describe('playing the daily puzzle', () => {
       { solves: 0, current: 0 },
     );
     assert.equal((await createClient(api.base).get('/api/me/stats')).status, 401);
+  });
+
+  test('the rank after a solve matches the leaderboard row, ties included', async () => {
+    const at = (s) => new Date(Date.UTC(2026, 0, 1, 0, 0, s));
+    // Amy and Ben tie on time; Amy finished first.
+    const solves = [
+      { username: 'amy', timeMs: 5000, solvedAt: at(10) },
+      { username: 'ben', timeMs: 5000, solvedAt: at(20) },
+      { username: 'cal', timeMs: 4000, solvedAt: at(30) },
+    ];
+    for (const { username, timeMs, solvedAt } of solves) {
+      const user = await User.create({ username, passwordHash: 'x' });
+      await Attempt.create({ user: user._id, date: puzzle.date, startedAt: at(0), solvedAt, timeMs });
+    }
+
+    const board = (await createClient(api.base).get('/api/leaderboard')).body.data.entries;
+    assert.deepEqual(
+      board.map((e) => [e.rank, e.username]),
+      [
+        [1, 'cal'],
+        [2, 'amy'],
+        [3, 'ben'],
+      ],
+    );
+    for (const { username, timeMs, solvedAt } of solves) {
+      const row = board.find((e) => e.username === username);
+      assert.equal(await solveRank(puzzle.date, timeMs, solvedAt), row.rank, username);
+    }
   });
 });

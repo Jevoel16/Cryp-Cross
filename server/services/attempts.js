@@ -73,6 +73,15 @@ async function todayGrid(body) {
 
 const rankedSolves = (date) => ({ date, solvedAt: { $exists: true } });
 
+// Same order as the leaderboard: faster first, then equal times by who finished first.
+async function solveRank(date, timeMs, solvedAt) {
+  const ahead = await Attempt.countDocuments({
+    ...rankedSolves(date),
+    $or: [{ timeMs: { $lt: timeMs } }, { timeMs, solvedAt: { $lt: solvedAt } }],
+  });
+  return ahead + 1;
+}
+
 // Only this starts the timer (see docs/architecture.md#solve-timer).
 async function openAttempt(user) {
   const puzzle = await getTodayPuzzle();
@@ -140,8 +149,7 @@ async function submitGrid(user, body) {
     { returnDocument: 'after' },
   );
   if (!solved) throw alreadySolved();
-  const faster = await Attempt.countDocuments({ ...rankedSolves(puzzle.date), timeMs: { $lt: timeMs } });
-  return { solved: true, timeMs, rank: faster + 1 };
+  return { solved: true, timeMs, rank: await solveRank(puzzle.date, timeMs, solvedAt) };
 }
 
 // Fastest solves for a day (default today). Only usernames and times are public.
@@ -209,6 +217,7 @@ module.exports = {
   leaderboard,
   stats,
   streaks,
+  solveRank,
   validateGrid,
   minSolveMs,
 };
