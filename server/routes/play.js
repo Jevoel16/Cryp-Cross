@@ -5,7 +5,8 @@ const { handle, ok } = require('../lib/httpError');
 
 const router = express.Router();
 
-router.get(
+// A POST, so a link on another site can't start a player's timer.
+router.post(
   '/puzzles/today/progress',
   requireAuth,
   handle(async (req, res) => ok(res, await attempts.openAttempt(req.user))),

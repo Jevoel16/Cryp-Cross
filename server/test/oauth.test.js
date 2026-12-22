@@ -89,7 +89,7 @@ describe('sign in with GitHub and Google', () => {
       providers: ['github'],
       canSetPasswordWithoutCurrent: true,
     });
-    assert.equal((await tab.get('/api/puzzles/today/progress')).status, 200);
+    assert.equal((await tab.post('/api/puzzles/today/progress')).status, 200);
 
     // Signing in again finds the same account, and a taken username gets a suffix.
     fake.profiles.set('octo2', { id: 202, login: 'octo_cat' });

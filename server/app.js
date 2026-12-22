@@ -27,6 +27,11 @@ function trustProxyHops() {
   return process.env.VERCEL ? 1 : 0;
 }
 
+// Autosave and logout have their own budgets, so a long solve never blocks signing out or submitting.
+const isAutosave = (req) => req.method === 'PUT' && req.path === '/puzzles/today/progress';
+const isLogout = (req) => req.method === 'POST' && req.path === '/auth/logout';
+const hasOwnBudget = (req) => isAutosave(req) || isLogout(req);
+
 const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 // CSRF guard for cookie-authenticated writes (see docs/architecture.md#csrf).
@@ -92,15 +97,32 @@ function createApp() {
     legacyHeaders: false,
     message: { success: false, message: 'Too many requests, please try again later' },
   };
-  const apiLimiter = rateLimit({ ...limiterOptions, limit: 300, store: createRateLimitStore('api') });
+  const apiLimiter = rateLimit({
+    ...limiterOptions,
+    limit: 300,
+    skip: hasOwnBudget,
+    store: createRateLimitStore('api'),
+  });
   // Stricter cap on writes.
   const writeLimiter = rateLimit({
     ...limiterOptions,
     limit: 60,
-    skip: (req) => req.method === 'GET',
+    skip: (req) => req.method === 'GET' || hasOwnBudget(req),
     store: createRateLimitStore('write'),
   });
-  app.use('/api', apiLimiter, writeLimiter);
+  const autosaveLimiter = rateLimit({
+    ...limiterOptions,
+    limit: 300,
+    skip: (req) => !isAutosave(req),
+    store: createRateLimitStore('autosave'),
+  });
+  const logoutLimiter = rateLimit({
+    ...limiterOptions,
+    limit: 30,
+    skip: (req) => !isLogout(req),
+    store: createRateLimitStore('logout'),
+  });
+  app.use('/api', apiLimiter, writeLimiter, autosaveLimiter, logoutLimiter);
 
   app.use('/api', createSessionMiddleware());
   app.use('/api/auth', createAuthRouter());

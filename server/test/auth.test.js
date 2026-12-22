@@ -65,7 +65,7 @@ describe('accounts', () => {
     assert.notEqual(user.passwordHash, PASSWORD);
     assert.match(user.passwordHash, /^\$2[aby]\$12\$/);
     // Saving the password keeps this session signed in.
-    assert.equal((await tab.get('/api/puzzles/today/progress')).status, 200);
+    assert.equal((await tab.post('/api/puzzles/today/progress')).status, 200);
   });
 
   test('login with username and password, me and logout', async () => {

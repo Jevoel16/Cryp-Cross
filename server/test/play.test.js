@@ -59,7 +59,7 @@ describe('playing the daily puzzle', () => {
 
   test('guests cannot use the ranked routes', async () => {
     const guest = createClient(api.base);
-    assert.equal((await guest.get('/api/puzzles/today/progress')).status, 401);
+    assert.equal((await guest.post('/api/puzzles/today/progress')).status, 401);
     assert.equal((await guest.post('/api/puzzles/today/submit', body(puzzle.solution))).status, 401);
     assert.equal((await guest.post('/api/puzzles/today/check', body(blank()))).status, 401);
   });
@@ -120,7 +120,7 @@ describe('playing the daily puzzle', () => {
     process.env.MIN_SOLVE_SECONDS = '30';
     try {
       const alice = await player('alice');
-      await alice.get('/api/puzzles/today/progress');
+      await alice.post('/api/puzzles/today/progress');
       const instant = await alice.post('/api/puzzles/today/submit', body(puzzle.solution));
       assert.equal(instant.status, 400);
       assert.equal((await createClient(api.base).get('/api/leaderboard')).body.data.solvers, 0);
@@ -138,7 +138,7 @@ describe('playing the daily puzzle', () => {
 
   test('progress is saved per player and validated against the layout', async () => {
     const alice = await player('alice');
-    const started = await alice.get('/api/puzzles/today/progress');
+    const started = await alice.post('/api/puzzles/today/progress');
     assert.equal(started.status, 200);
     assert.deepEqual(started.body.data.grid, []);
     assert.ok(started.body.data.startedAt);
@@ -147,16 +147,16 @@ describe('playing the daily puzzle', () => {
     const first = puzzle.entries[0];
     grid[first.row] = grid[first.row].slice(0, first.col) + 'X' + grid[first.row].slice(first.col + 1);
     assert.equal((await alice.put('/api/puzzles/today/progress', body(grid))).status, 200);
-    assert.deepEqual((await alice.get('/api/puzzles/today/progress')).body.data.grid, grid);
+    assert.deepEqual((await alice.post('/api/puzzles/today/progress')).body.data.grid, grid);
     assert.equal(
-      (await alice.get('/api/puzzles/today/progress')).body.data.startedAt,
+      (await alice.post('/api/puzzles/today/progress')).body.data.startedAt,
       started.body.data.startedAt,
       'the timer starts once',
     );
 
     // Another player's progress is separate.
     const bob = await player('bob');
-    assert.deepEqual((await bob.get('/api/puzzles/today/progress')).body.data.grid, []);
+    assert.deepEqual((await bob.post('/api/puzzles/today/progress')).body.data.grid, []);
 
     const lowercase = blank();
     lowercase[first.row] = lowercase[first.row].slice(0, first.col) + 'x' + lowercase[first.row].slice(first.col + 1);
@@ -173,7 +173,7 @@ describe('playing the daily puzzle', () => {
 
   test('check reports entry status without answers; submit records one timed solve', async () => {
     const alice = await player('alice');
-    await alice.get('/api/puzzles/today/progress');
+    await alice.post('/api/puzzles/today/progress');
 
     // Fill only the first entry correctly.
     const grid = blank().map((row) => row.split(''));
@@ -201,12 +201,34 @@ describe('playing the daily puzzle', () => {
     assert.equal((await alice.post('/api/puzzles/today/submit', body(puzzle.solution))).status, 409);
     // A solved grid can't be overwritten.
     await alice.put('/api/puzzles/today/progress', body(blank()));
-    assert.deepEqual((await alice.get('/api/puzzles/today/progress')).body.data.grid, puzzle.solution);
+    assert.deepEqual((await alice.post('/api/puzzles/today/progress')).body.data.grid, puzzle.solution);
+  });
+
+  test('opening the page is a POST, so a link on another site cannot start the timer', async () => {
+    const alice = await player('alice');
+    assert.equal((await alice.get('/api/puzzles/today/progress')).status, 404);
+    assert.equal(await Attempt.countDocuments(), 0);
+  });
+
+  test('autosaves never use up the budget for submitting or logging out', async () => {
+    const alice = await player('alice');
+    await alice.post('/api/puzzles/today/progress');
+    for (let batch = 0; batch < 6; batch++) {
+      await Promise.all(Array.from({ length: 50 }, () => alice.put('/api/puzzles/today/progress', body(blank()))));
+    }
+    assert.equal(
+      (await alice.put('/api/puzzles/today/progress', body(blank()))).status,
+      429,
+      'autosave has its own cap',
+    );
+    assert.equal((await alice.post('/api/puzzles/today/submit', body(puzzle.solution))).body.data.solved, true);
+    assert.equal((await alice.post('/api/auth/logout')).status, 200);
+    assert.equal((await alice.get('/api/auth/me')).body.data, null);
   });
 
   test('two submits at once record exactly one solve', async () => {
     const alice = await player('alice');
-    await alice.get('/api/puzzles/today/progress');
+    await alice.post('/api/puzzles/today/progress');
     const results = await Promise.all(
       Array.from({ length: 6 }, () => alice.post('/api/puzzles/today/submit', body(puzzle.solution))),
     );
@@ -220,7 +242,7 @@ describe('playing the daily puzzle', () => {
 
   test('checks are counted atomically and stop once solved', async () => {
     const alice = await player('alice');
-    await alice.get('/api/puzzles/today/progress');
+    await alice.post('/api/puzzles/today/progress');
     await Promise.all(Array.from({ length: 5 }, () => alice.post('/api/puzzles/today/check', body(blank()))));
     assert.equal((await Attempt.findOne({ date: puzzle.date }).lean()).checks, 5);
     await alice.post('/api/puzzles/today/submit', body(puzzle.solution));
@@ -239,7 +261,7 @@ describe('playing the daily puzzle', () => {
 
   test('every ranked route answers 401 when signed out', async () => {
     const guest = createClient(api.base);
-    assert.equal((await guest.get('/api/puzzles/today/progress')).status, 401);
+    assert.equal((await guest.post('/api/puzzles/today/progress')).status, 401);
     assert.equal((await guest.put('/api/puzzles/today/progress', body(blank()))).status, 401);
     assert.equal((await guest.post('/api/puzzles/today/check', body(blank()))).status, 401);
     assert.equal((await guest.post('/api/puzzles/today/submit', body(blank()))).status, 401);
@@ -250,8 +272,8 @@ describe('playing the daily puzzle', () => {
   test("one player's saves, checks and solves never touch another player's attempt", async () => {
     const alice = await player('alice');
     const bob = await player('bob');
-    await alice.get('/api/puzzles/today/progress');
-    await bob.get('/api/puzzles/today/progress');
+    await alice.post('/api/puzzles/today/progress');
+    await bob.post('/api/puzzles/today/progress');
     const aliceId = (await User.findOne({ username: 'alice' }))._id;
     const before = await Attempt.findOne({ user: aliceId }).lean();
 
@@ -264,7 +286,7 @@ describe('playing the daily puzzle', () => {
     assert.deepEqual(after.grid, before.grid);
     assert.equal(after.checks, 0);
     assert.equal(after.solvedAt, undefined);
-    assert.deepEqual((await alice.get('/api/puzzles/today/progress')).body.data.grid, []);
+    assert.deepEqual((await alice.post('/api/puzzles/today/progress')).body.data.grid, []);
 
     const aliceStats = (await alice.get('/api/me/stats')).body.data;
     const bobStats = (await bob.get('/api/me/stats')).body.data;
@@ -277,9 +299,9 @@ describe('playing the daily puzzle', () => {
     const alice = await player('alice');
     const bob = await player('bob');
     const carol = await player('carol');
-    await alice.get('/api/puzzles/today/progress');
-    await bob.get('/api/puzzles/today/progress');
-    await carol.get('/api/puzzles/today/progress');
+    await alice.post('/api/puzzles/today/progress');
+    await bob.post('/api/puzzles/today/progress');
+    await carol.post('/api/puzzles/today/progress');
     // Bob "started" earlier, so his solve takes longer.
     const bobUser = await User.findOne({ username: 'bob' });
     await Attempt.updateOne({ user: bobUser._id }, { startedAt: new Date(Date.now() - 60_000) });

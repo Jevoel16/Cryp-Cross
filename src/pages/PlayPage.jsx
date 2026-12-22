@@ -213,7 +213,7 @@ function TodayPuzzle({ puzzle }) {
 
   useEffect(() => {
     if (!isPlayer) return;
-    api('/puzzles/today/progress').then(
+    api('/puzzles/today/progress', { method: 'POST' }).then(
       (progress) => dispatch({ type: PROGRESS_EVENT.LOADED, progress }),
       (err) => dispatch({ type: PROGRESS_EVENT.FAILED, error: err.message }),
     );
