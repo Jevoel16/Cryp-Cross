@@ -3,6 +3,9 @@ const mongoose = require('mongoose');
 const session = require('express-session');
 const { MongoStore } = require('connect-mongo');
 
+// __Host- stops another app on a sibling subdomain from setting this cookie; browsers accept it over https only.
+const sessionCookieName = () => (process.env.NODE_ENV === 'production' ? '__Host-cc.sid' : 'cc.sid');
+
 const TWO_WEEKS_MS = 14 * 24 * 60 * 60 * 1000;
 
 function sessionSecret() {
@@ -24,13 +27,14 @@ function createSessionMiddleware() {
       : undefined;
 
   return session({
-    name: 'cc.sid',
+    name: sessionCookieName(),
     secret: sessionSecret(),
     store,
     resave: false,
     saveUninitialized: false,
     rolling: true,
     cookie: {
+      path: '/',
       httpOnly: true,
       sameSite: 'lax',
       secure: process.env.NODE_ENV === 'production',
@@ -39,4 +43,4 @@ function createSessionMiddleware() {
   });
 }
 
-module.exports = { createSessionMiddleware };
+module.exports = { createSessionMiddleware, sessionCookieName };

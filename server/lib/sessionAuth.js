@@ -10,6 +10,11 @@ const SESSION_AUTH = Object.freeze({
 // A GitHub/Google sign-in this recent can set a new password without the current one.
 const RECENT_OAUTH_MS = 10 * 60 * 1000;
 
+// Regular use keeps the cookie alive, so sessions also end this long after the sign-in itself.
+const MAX_SESSION_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+
+const isSessionTooOld = (session, now = Date.now()) => !(now - session.authAt <= MAX_SESSION_AGE_MS);
+
 function sessionAuthStatus(session, now = Date.now()) {
   if (!session || !session.userId) return SESSION_AUTH.ANONYMOUS;
   if (session.authVia !== AUTH_VIA.OAUTH) return SESSION_AUTH.PASSWORD;
@@ -36,6 +41,8 @@ module.exports = {
   AUTH_VIA,
   SESSION_AUTH,
   RECENT_OAUTH_MS,
+  MAX_SESSION_AGE_MS,
+  isSessionTooOld,
   sessionAuthStatus,
   canSetPasswordWithoutCurrent,
   signIn,

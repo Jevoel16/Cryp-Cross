@@ -1,11 +1,14 @@
 const { test, describe, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
+const bcrypt = require('bcryptjs');
 const { startDb, clearDb, stopDb, listen, createClient } = require('./helpers/db');
-const { APP_URL, setUpProviders, signIn } = require('./helpers/oauth');
+const { APP_URL, setUpProviders, signIn, connect } = require('./helpers/oauth');
 const { createApp } = require('../app');
 const User = require('../models/user');
-const { usernameBase, resolveOAuthAccount } = require('../services/accounts');
+const { usernameBase, resolveOAuthAccount, unlinkProvider } = require('../services/accounts');
+
+const PASSWORD = 'a long enough password';
 
 describe('usernameBase', () => {
   test('turns provider names into valid usernames', () => {
@@ -187,7 +190,7 @@ describe('sign in with GitHub and Google', () => {
     fake.profiles.set('g-alice', { id: 'g-555', login: 'Alice A' });
     const alice = createClient(api.base);
     await signIn(alice, 'github', 'gh-alice');
-    const linked = await signIn(alice, 'google', 'g-alice', { link: true });
+    const linked = await connect(alice, 'google', 'g-alice');
     assert.equal(linked.location, `${APP_URL}/account?linked=google`);
     const me = (await alice.get('/api/auth/me')).body.data;
     assert.equal(me.username, 'alice');
@@ -196,14 +199,13 @@ describe('sign in with GitHub and Google', () => {
 
     // Linking needs a signed-in user.
     const guest = createClient(api.base);
-    const start = await guest.get('/api/auth/oauth/github?link=1');
-    assert.equal(start.headers.get('location'), `${APP_URL}/login?oauth=failed`);
+    assert.equal((await guest.post('/api/auth/oauth/github/link', {})).status, 401);
 
     // The same GitHub account can't be linked to a second user.
     fake.profiles.set('gh-bob', { id: 556, login: 'bob' });
     const bob = createClient(api.base);
     await signIn(bob, 'github', 'gh-bob');
-    const taken = await signIn(bob, 'google', 'g-alice', { link: true });
+    const taken = await connect(bob, 'google', 'g-alice');
     assert.equal(taken.location, `${APP_URL}/account?oauth=linked`);
 
     const unlinked = await alice.post('/api/auth/oauth/github/unlink', {});
@@ -212,21 +214,98 @@ describe('sign in with GitHub and Google', () => {
     assert.equal((await guest.post('/api/auth/oauth/github/unlink', {})).status, 401);
   });
 
-  test("the last way to sign in can't be disconnected until a password is set", async () => {
+  test("the only connected account can't be disconnected, even with a password", async () => {
     fake.profiles.set('octo', { id: 101, login: 'octo' });
     const tab = createClient(api.base);
     await signIn(tab, 'github', 'octo');
     assert.equal((await tab.post('/api/auth/oauth/github/unlink', {})).status, 400);
 
-    await tab.put('/api/auth/password', { password: 'a long enough password' });
-    const res = await tab.post('/api/auth/oauth/github/unlink', {});
-    assert.equal(res.status, 200);
-    assert.deepEqual(res.body.data.providers, []);
-    assert.equal(
-      (await createClient(api.base).post('/api/auth/login', { username: 'octo', password: 'a long enough password' }))
-        .status,
-      200,
-    );
+    await tab.put('/api/auth/password', { password: PASSWORD });
+    assert.equal((await tab.post('/api/auth/oauth/github/unlink', { currentPassword: PASSWORD })).status, 400);
+    assert.deepEqual((await tab.get('/api/auth/me')).body.data.providers, ['github']);
+  });
+
+  test('disconnecting both accounts at once keeps one', async () => {
+    fake.profiles.set('octo', { id: 101, login: 'octo' });
+    fake.profiles.set('g', { id: 'g-1', login: 'octo' });
+    await signIn(createClient(api.base), 'github', 'octo');
+    const user = await User.findOneAndUpdate({}, { googleId: 'g-1' }, { returnDocument: 'after' });
+    const proof = { recentSignIn: true };
+    const results = await Promise.allSettled([
+      unlinkProvider(user, 'github', proof),
+      unlinkProvider(user, 'google', proof),
+    ]);
+    assert.deepEqual(results.map((r) => r.status).sort(), ['fulfilled', 'rejected']);
+    assert.equal(User.signInMethods(await User.findOne()).length, 1);
+  });
+
+  test('connecting and disconnecting need the current password or a recent sign-in', async () => {
+    fake.profiles.set('octo', { id: 101, login: 'octo' });
+    fake.profiles.set('g', { id: 'g-1', login: 'octo' });
+    await signIn(createClient(api.base), 'github', 'octo').then(({ callback }) => assert.equal(callback.status, 302));
+    await User.updateOne({}, { passwordHash: bcrypt.hashSync(PASSWORD, 4) });
+    const tab = createClient(api.base);
+    await tab.post('/api/auth/login', { username: 'octo', password: PASSWORD });
+
+    const link = '/api/auth/oauth/google/link';
+    assert.equal((await tab.post(link, {})).status, 403);
+    assert.equal((await tab.post(link, { currentPassword: 'wrong password' })).status, 403);
+    assert.equal((await tab.post(link, { currentPassword: 5 })).status, 400);
+    // The old GET link flag no longer starts a connection: it is an ordinary sign-in.
+    const start = await tab.get('/api/auth/oauth/google?link=1');
+    const state = new URL(start.headers.get('location')).searchParams.get('state');
+    const other = createClient(api.base, { cookie: tab.cookie });
+    await other.get(`/api/auth/oauth/google/callback?code=g&state=${state}`);
+    assert.deepEqual((await User.findOne({ username: 'octo' }).lean()).googleId, undefined);
+
+    await User.deleteOne({ googleId: 'g-1' });
+    const back = createClient(api.base);
+    await back.post('/api/auth/login', { username: 'octo', password: PASSWORD });
+    const { location } = await connect(back, 'google', 'g', { currentPassword: PASSWORD });
+    assert.equal(location, `${APP_URL}/account?linked=google`);
+
+    const again = createClient(api.base);
+    await again.post('/api/auth/login', { username: 'octo', password: PASSWORD });
+    assert.equal((await again.post('/api/auth/oauth/github/unlink', {})).status, 403);
+    const done = await again.post('/api/auth/oauth/github/unlink', { currentPassword: PASSWORD });
+    assert.deepEqual(done.body.data.providers, ['google']);
+    assert.equal((await again.get('/api/auth/me')).body.data.username, 'octo', 'this session stays');
+    assert.equal((await back.get('/api/auth/me')).body.data, null, 'other sessions end');
+  });
+
+  test('disconnecting a provider that is not connected does not count as a recent sign-in', async () => {
+    fake.profiles.set('octo', { id: 101, login: 'octo' });
+    const tab = createClient(api.base);
+    await signIn(tab, 'github', 'octo');
+    const realNow = Date.now;
+    Date.now = () => realNow() + 11 * 60 * 1000;
+    try {
+      assert.equal((await tab.post('/api/auth/oauth/google/unlink', {})).status, 200);
+      assert.equal((await tab.get('/api/auth/me')).body.data.canSetPasswordWithoutCurrent, false);
+      assert.equal((await tab.post('/api/auth/oauth/google/link', {})).status, 403);
+    } finally {
+      Date.now = realNow;
+    }
+  });
+
+  test('a connected provider is never replaced by another one', async () => {
+    fake.profiles.set('octo', { id: 101, login: 'octo' });
+    const tab = createClient(api.base);
+    await signIn(tab, 'github', 'octo');
+    assert.equal((await tab.post('/api/auth/oauth/github/link', {})).status, 409);
+    // Same check in the database, for a provider connected in between.
+    const user = await User.findOne();
+    assert.deepEqual(await resolveOAuthAccount('github', { providerId: '999' }, user), { error: 'connected' });
+    assert.equal((await User.findOne()).githubId, '101');
+  });
+
+  test('a profile without a user ID is refused', async () => {
+    fake.profiles.set('no-id', { login: 'ghost' });
+    for (const provider of ['github', 'google']) {
+      const { location } = await signIn(createClient(api.base), provider, 'no-id');
+      assert.equal(location, `${APP_URL}/login?oauth=failed`, provider);
+    }
+    assert.equal(await User.countDocuments(), 0);
   });
 });
 
@@ -287,9 +366,6 @@ describe('GitHub/Google sign-in rate limit', () => {
     const blocked = await tab.get('/api/auth/oauth/github');
     assert.equal(blocked.status, 302);
     assert.equal(blocked.headers.get('location'), `${APP_URL}/login?oauth=busy`);
-
-    const linking = await tab.get('/api/auth/oauth/google?link=1');
-    assert.equal(linking.headers.get('location'), `${APP_URL}/account?oauth=busy`);
 
     // Password login keeps its own budget, untouched by the OAuth requests above.
     const login = await createClient(api.base).post('/api/auth/login', {

@@ -4,6 +4,7 @@ const bcrypt = require('bcryptjs');
 const { startDb, clearDb, stopDb, listen, createClient } = require('./helpers/db');
 const { setUpProviders, signIn } = require('./helpers/oauth');
 const { createApp } = require('../app');
+const { loadSessionUser } = require('../middleware/auth');
 const User = require('../models/user');
 
 const PASSWORD = 'correct horse battery';
@@ -127,6 +128,31 @@ describe('accounts', () => {
     );
   });
 
+  test('a copied session cookie stops working once the password changes', async () => {
+    const tab = await accountWithPassword('alice', 1);
+    const copy = createClient(api.base, { cookie: tab.cookie });
+    assert.equal((await copy.get('/api/auth/me')).body.data.username, 'alice');
+    const body = { password: 'a brand new password', currentPassword: PASSWORD };
+    assert.equal((await tab.put('/api/auth/password', body)).status, 200);
+    assert.equal((await tab.get('/api/auth/me')).body.data.username, 'alice');
+    assert.equal((await copy.get('/api/auth/me')).body.data, null);
+  });
+
+  test('a session in daily use still ends 30 days after sign-in', async () => {
+    const tab = await accountWithPassword('alice', 1);
+    const realNow = Date.now;
+    Date.now = () => realNow() + 31 * 24 * 60 * 60 * 1000;
+    try {
+      // The store drops idle sessions after 14 days, so check the sign-in age on its own.
+      const req = { session: { userId: String((await User.findOne())._id), authAt: realNow(), authVia: 'oauth' } };
+      assert.equal(await loadSessionUser(req), null);
+      assert.equal(req.session.userId, undefined);
+    } finally {
+      Date.now = realNow;
+    }
+    assert.equal((await tab.get('/api/auth/me')).body.data.username, 'alice');
+  });
+
   test('forgot password: a recent GitHub sign-in can set a new one, an old one cannot', async () => {
     await accountWithPassword('alice', 1);
     const tab = createClient(api.base);
@@ -201,5 +227,82 @@ describe('auth rate limit', () => {
       statuses.push((await tab.post('/api/auth/login', { username: 'alice', password: 'wrong password' })).status);
     }
     assert.deepEqual(statuses, [401, 401, 401, 429]);
+  });
+
+  test('blocks guesses at one username from many addresses, but not other players', async () => {
+    process.env.TRUST_PROXY = '1';
+    const proxied = await listen(createApp());
+    try {
+      const passwordHash = bcrypt.hashSync(PASSWORD, 4);
+      await User.create([
+        { username: 'target', passwordHash },
+        { username: 'other', passwordHash },
+      ]);
+      const login = (ip, username, password) =>
+        fetch(`${proxied.base}/api/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': ip },
+          body: JSON.stringify({ username, password }),
+        }).then((res) => res.status);
+      for (let i = 1; i <= 50; i++) assert.equal(await login(`198.51.100.${i}`, 'target', 'wrong password'), 401);
+      assert.equal(await login('198.51.100.51', ' TARGET ', 'wrong password'), 429);
+      assert.equal(await login('198.51.100.52', 'other', PASSWORD), 200);
+    } finally {
+      await proxied.close();
+      delete process.env.TRUST_PROXY;
+    }
+  });
+
+  test('the production cookie is locked to this host, and logout clears it', async () => {
+    const saved = { NODE_ENV: process.env.NODE_ENV };
+    Object.assign(process.env, { NODE_ENV: 'production', TRUST_PROXY: '1', SESSION_SECRET: 'test-only' });
+    const live = await listen(createApp());
+    try {
+      await User.create({ username: 'prod', passwordHash: bcrypt.hashSync(PASSWORD, 4) });
+      const post = (path, cookie, body) =>
+        fetch(live.base + path, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Forwarded-Proto': 'https',
+            'X-Forwarded-For': '192.0.2.9',
+            Cookie: cookie,
+          },
+          body: JSON.stringify(body),
+        });
+      const cookie = (await post('/api/auth/login', '', { username: 'prod', password: PASSWORD })).headers.get(
+        'set-cookie',
+      );
+      assert.match(cookie, /^__Host-cc\.sid=/);
+      for (const flag of [/; Path=\/;/, /; Secure/, /; HttpOnly/]) assert.match(cookie, flag);
+      assert.doesNotMatch(cookie, /Domain/i);
+      const cleared = (await post('/api/auth/logout', cookie.split(';')[0], {})).headers.get('set-cookie');
+      assert.match(cleared, /^__Host-cc\.sid=;.*Path=\/.*Expires=Thu, 01 Jan 1970.*Secure/);
+    } finally {
+      await live.close();
+      delete process.env.SESSION_SECRET;
+      process.env.NODE_ENV = saved.NODE_ENV;
+      delete process.env.TRUST_PROXY;
+    }
+  });
+
+  test('counts one IPv6 network as one address', async () => {
+    process.env.TRUST_PROXY = '1';
+    const proxied = await listen(createApp());
+    try {
+      const statuses = [];
+      for (let i = 1; i <= 4; i++) {
+        const res = await fetch(`${proxied.base}/api/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': `2001:db8:1:2::${i}` },
+          body: JSON.stringify({ username: 'nobody', password: 'wrong password' }),
+        });
+        statuses.push(res.status);
+      }
+      assert.deepEqual(statuses, [401, 401, 401, 429]);
+    } finally {
+      await proxied.close();
+      delete process.env.TRUST_PROXY;
+    }
   });
 });

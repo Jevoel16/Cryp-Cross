@@ -12,10 +12,12 @@ describe('account sign-in methods', () => {
     assert.deepEqual(User.signInMethods({ passwordHash: 'h', googleId: '2' }), [PASSWORD, GOOGLE]);
   });
 
-  test('a method can be removed only while another remains', () => {
-    assert.equal(User.canRemoveSignInMethod({ githubId: '1' }, GITHUB), false);
-    assert.equal(User.canRemoveSignInMethod({ githubId: '1', googleId: '2' }, GITHUB), true);
-    assert.equal(User.canRemoveSignInMethod({ githubId: '1', passwordHash: 'h' }, GITHUB), true);
+  test('a provider can be removed only while another one is connected', () => {
+    assert.deepEqual(User.whileAnotherProvider({ _id: 1 }, GITHUB), {
+      _id: 1,
+      $or: [{ googleId: { $type: 'string' } }],
+    });
+    assert.deepEqual(User.whileAnotherProvider({}, GOOGLE), { $or: [{ githubId: { $type: 'string' } }] });
   });
 
   test('an account with no way to sign in is rejected before saving', async () => {

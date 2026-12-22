@@ -117,6 +117,13 @@ async function exchangeCode(id, code, verifier) {
   return json.access_token;
 }
 
+// Refuses a reply without an ID, or every such player would share one account.
+function requireId(value) {
+  const id = typeof value === 'number' ? String(value) : value;
+  if (typeof id !== 'string' || !id) throw new Error('no user ID in the profile');
+  return id;
+}
+
 // Normalized profile: provider user ID and a username hint. No email is read.
 async function fetchProfile(id, accessToken) {
   const p = config(id);
@@ -124,10 +131,10 @@ async function fetchProfile(id, accessToken) {
   if (id === 'github') {
     const headers = { ...auth, Accept: 'application/vnd.github+json', 'User-Agent': 'Cryp-Cross' };
     const user = await getJson(`${p.apiBase}/user`, { headers });
-    return { providerId: String(user.id), usernameHint: user.login || user.name || '' };
+    return { providerId: requireId(user.id), usernameHint: user.login || user.name || '' };
   }
   const info = await getJson(p.userinfoUrl, { headers: auth });
-  return { providerId: String(info.sub), usernameHint: info.given_name || info.name || '' };
+  return { providerId: requireId(info.sub), usernameHint: info.given_name || info.name || '' };
 }
 
 function safeEqual(a, b) {

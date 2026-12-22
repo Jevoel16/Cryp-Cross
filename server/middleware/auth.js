@@ -1,13 +1,13 @@
 const User = require('../models/user');
-const { signOut } = require('../lib/sessionAuth');
+const { isSessionTooOld, signOut } = require('../lib/sessionAuth');
 
-// Signed-in user or null; sessions older than the last password change don't count.
+// Signed-in user or null; sessions past the age limit or older than the last sign-in method change don't count.
 async function loadSessionUser(req) {
   const userId = req.session && req.session.userId;
   if (!userId) return null;
   const user = await User.findById(userId);
   const stale = user && user.passwordChangedAt && !(req.session.authAt >= user.passwordChangedAt.getTime());
-  if (!user || stale) {
+  if (!user || stale || isSessionTooOld(req.session)) {
     signOut(req.session);
     return null;
   }

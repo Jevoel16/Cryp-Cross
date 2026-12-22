@@ -14,10 +14,8 @@ describe('parseProviders', () => {
 });
 
 describe('oauthStartUrl', () => {
-  it('adds from and link only when given', () => {
+  it('adds from only when given', () => {
     expect(oauthStartUrl('github')).toMatch(/\/api\/auth\/oauth\/github$/);
-    expect(oauthStartUrl('google', { from: '/play', link: true })).toMatch(
-      /\/api\/auth\/oauth\/google\?from=%2Fplay&link=1$/,
-    );
+    expect(oauthStartUrl('google', { from: '/play' })).toMatch(/\/api\/auth\/oauth\/google\?from=%2Fplay$/);
   });
 });

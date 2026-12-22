@@ -4,6 +4,8 @@ const {
   AUTH_VIA,
   SESSION_AUTH,
   RECENT_OAUTH_MS,
+  MAX_SESSION_AGE_MS,
+  isSessionTooOld,
   sessionAuthStatus,
   canSetPasswordWithoutCurrent,
   signIn,
@@ -37,6 +39,14 @@ describe('session auth status', () => {
     signIn(session, 'u1', AUTH_VIA.OAUTH, now);
     signIn(session, 'u1', AUTH_VIA.PASSWORD, now + 5);
     assert.equal(sessionAuthStatus(session, now + 6), SESSION_AUTH.PASSWORD);
+  });
+
+  test('a session ends 30 days after sign-in, or when its sign-in time is unknown', () => {
+    const session = {};
+    signIn(session, 'u1', AUTH_VIA.OAUTH, now);
+    assert.equal(isSessionTooOld(session, now + MAX_SESSION_AGE_MS), false);
+    assert.equal(isSessionTooOld(session, now + MAX_SESSION_AGE_MS + 1), true);
+    assert.equal(isSessionTooOld({ userId: 'u1' }, now), true);
   });
 
   test('sign out clears every field together', () => {

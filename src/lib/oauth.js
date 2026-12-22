@@ -10,6 +10,7 @@ export const OAUTH_ERRORS = {
   state: 'That sign-in link expired or was opened in another browser. Please try again.',
   failed: "We couldn't complete that sign-in. Please try again.",
   linked: 'That account is already connected to a different Cryp-Cross user.',
+  connected: 'Another account from that provider is already connected. Disconnect it first.',
   busy: 'Too many sign-in attempts from your network. Please wait a few minutes and try again.',
 };
 
@@ -52,10 +53,7 @@ export function useOAuthProviders() {
   return useOAuthProviderState().providers;
 }
 
-export function oauthStartUrl(provider, { from, link } = {}) {
-  const query = new URLSearchParams();
-  if (from) query.set('from', from);
-  if (link) query.set('link', '1');
-  const qs = query.toString();
-  return `${API_BASE_URL}/api/auth/oauth/${provider}${qs ? `?${qs}` : ''}`;
+export function oauthStartUrl(provider, { from } = {}) {
+  const query = from ? `?${new URLSearchParams({ from })}` : '';
+  return `${API_BASE_URL}/api/auth/oauth/${provider}${query}`;
 }

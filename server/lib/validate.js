@@ -38,22 +38,25 @@ function validateLogin(body) {
   return { errors, data: { username, password: body.password } };
 }
 
-// Current password is optional: a recent GitHub/Google sign-in also proves identity.
-function validatePasswordChange(body) {
+// Optional everywhere: a recent GitHub/Google sign-in also proves identity.
+function validateCurrentPassword(body) {
   if (!isObject(body)) return { errors: ['Request body must be a JSON object'], data: {} };
-  const errors = [];
-  const password = checkPassword(body.password, errors);
   const current = body.currentPassword;
-  if (current !== undefined && (typeof current !== 'string' || current.length > 200)) {
-    errors.push('currentPassword is not valid');
-  }
-  return { errors, data: { password, currentPassword: typeof current === 'string' && current ? current : null } };
+  const bad = current !== undefined && (typeof current !== 'string' || current.length > 200);
+  return { errors: bad ? ['currentPassword is not valid'] : [], data: { currentPassword: (!bad && current) || null } };
+}
+
+function validatePasswordChange(body) {
+  const { errors, data } = validateCurrentPassword(body);
+  if (!isObject(body)) return { errors, data };
+  return { errors, data: { ...data, password: checkPassword(body.password, errors) } };
 }
 
 module.exports = {
   USERNAME,
   validateLogin,
   validateUsername,
+  validateCurrentPassword,
   validatePasswordChange,
   safeRedirectPath,
   checkPassword,

@@ -31,8 +31,8 @@ async function listen(app) {
 }
 
 // Minimal cookie-keeping JSON client, like a browser tab with its own session.
-function createClient(base, { origin = 'http://localhost:3000' } = {}) {
-  let cookie = '';
+// Pass `cookie` to start from a copy of another client's session.
+function createClient(base, { origin = 'http://localhost:3000', cookie = '' } = {}) {
   async function request(method, path, body) {
     const headers = { Origin: origin };
     if (cookie) headers.Cookie = cookie;

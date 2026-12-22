@@ -2,19 +2,41 @@
 const express = require('express');
 const accounts = require('../services/accounts');
 const oauth = require('../lib/oauth');
-const { safeRedirectPath } = require('../lib/validate');
-const { HttpError, handle, ok } = require('../lib/httpError');
-const { AUTH_VIA } = require('../lib/sessionAuth');
+const { safeRedirectPath, validateCurrentPassword } = require('../lib/validate');
+const { HttpError, handle, ok, valid } = require('../lib/httpError');
+const { AUTH_VIA, canSetPasswordWithoutCurrent } = require('../lib/sessionAuth');
 const { requireAuth, loadSessionUser } = require('../middleware/auth');
 
 const ATTEMPT_TTL_MS = 10 * 60 * 1000;
 
 // Errors go back to the login page as a fixed code; nothing from the provider is echoed.
-const ERROR_CODES = new Set(['denied', 'state', 'failed', 'linked']);
+const ERROR_CODES = new Set(['denied', 'state', 'failed', 'linked', 'connected']);
 
 const { appUrl } = oauth;
 
-function createOAuthRouter({ oauthLimiter, startSession }) {
+// What the request offers as proof of identity: the typed password or a recent GitHub/Google sign-in.
+const proofFrom = (req) => ({
+  ...valid(validateCurrentPassword(req.body)),
+  recentSignIn: canSetPasswordWithoutCurrent(req.session),
+});
+
+// Stores the attempt in the session and resolves to the provider's sign-in URL.
+function beginAttempt(req, provider, { from, linkUserId = null }) {
+  const attempt = oauth.createAttempt();
+  req.session.oauth = {
+    provider,
+    state: attempt.state,
+    verifier: attempt.verifier,
+    from,
+    linkUserId,
+    at: Date.now(),
+  };
+  return new Promise((resolve, reject) => {
+    req.session.save((err) => (err ? reject(err) : resolve(oauth.authorizeUrl(provider, attempt))));
+  });
+}
+
+function createOAuthRouter({ authLimiter, oauthLimiter, startSession }) {
   const router = express.Router();
 
   // Lets the frontend show only the buttons that will work.
@@ -35,27 +57,24 @@ function createOAuthRouter({ oauthLimiter, startSession }) {
     }
 
     try {
-      const link = req.query.link === '1';
-      const linkUser = link ? await loadSessionUser(req) : null;
-      if (link && !linkUser) return res.redirect(302, `${appUrl()}/login?oauth=failed`);
-
-      const attempt = oauth.createAttempt();
-      req.session.oauth = {
-        provider,
-        state: attempt.state,
-        verifier: attempt.verifier,
-        from: safeRedirectPath(req.query.from, link ? '/account' : '/play'),
-        linkUserId: linkUser ? String(linkUser._id) : null,
-        at: Date.now(),
-      };
-      req.session.save((err) => {
-        if (err) return next(err);
-        res.redirect(302, oauth.authorizeUrl(provider, attempt));
-      });
+      res.redirect(302, await beginAttempt(req, provider, { from: safeRedirectPath(req.query.from) }));
     } catch (error) {
       next(error);
     }
   });
+
+  // Connecting is a POST so it can ask for the current password and pass the CSRF guard.
+  router.post(
+    '/oauth/:provider/link',
+    authLimiter,
+    requireAuth,
+    handle(async (req, res) => {
+      const { provider } = req.params;
+      if (!oauth.isEnabled(provider)) throw new HttpError(404, 'Not found');
+      await accounts.startLink(req.user, provider, proofFrom(req));
+      ok(res, { url: await beginAttempt(req, provider, { from: '/account', linkUserId: String(req.user._id) }) });
+    }),
+  );
 
   router.get('/oauth/:provider/callback', oauthLimiter, async (req, res) => {
     const { provider } = req.params;
@@ -93,15 +112,8 @@ function createOAuthRouter({ oauthLimiter, startSession }) {
       const { user, error } = await accounts.resolveOAuthAccount(provider, profile, linkUser);
       if (error) return fail(error);
 
-      if (linkUser) {
-        await new Promise((resolve, reject) => req.session.save((err) => (err ? reject(err) : resolve())));
-        return res.redirect(
-          302,
-          `${appUrl()}${pending.from}${pending.from.includes('?') ? '&' : '?'}linked=${provider}`,
-        );
-      }
       await startSession(req, user, AUTH_VIA.OAUTH);
-      res.redirect(302, `${appUrl()}${pending.from}`);
+      res.redirect(302, `${appUrl()}${pending.from}${linkUser ? `?linked=${provider}` : ''}`);
     } catch (error) {
       // Only the message: tokens and profile data never reach the logs.
       console.error(`OAuth ${provider} sign-in failed:`, error.message);
@@ -111,11 +123,15 @@ function createOAuthRouter({ oauthLimiter, startSession }) {
 
   router.post(
     '/oauth/:provider/unlink',
+    authLimiter,
     requireAuth,
     handle(async (req, res) => {
       const { provider } = req.params;
       if (!oauth.isKnownProvider(provider)) throw new HttpError(404, 'Not found');
-      ok(res, (await accounts.unlinkProvider(req.user, provider)).toPublic());
+      const user = await accounts.unlinkProvider(req.user, provider, proofFrom(req));
+      // Nothing was connected, so nothing was proven: restarting the session would reopen the 10 minute window.
+      if (user !== req.user) await startSession(req, user, req.session.authVia || AUTH_VIA.PASSWORD);
+      ok(res, user.toPublic());
     }),
   );
 

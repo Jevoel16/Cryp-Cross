@@ -7,7 +7,7 @@ const userSchema = new mongoose.Schema(
     username: { type: String, required: true, unique: true, lowercase: true, trim: true, match: /^[a-z0-9_]{3,20}$/ },
     // Missing until the player sets a password on the Account page.
     passwordHash: String,
-    // Sessions created before this time are rejected (set when the password changes).
+    // Sessions created before this time are rejected (set when the password or a connected provider changes).
     passwordChangedAt: Date,
     // Linked OAuth accounts (provider user IDs).
     githubId: { type: String, unique: true, sparse: true },
@@ -25,8 +25,12 @@ function signInMethods(user) {
   return user.passwordHash ? [SIGN_IN_METHOD.PASSWORD, ...methods] : methods;
 }
 
-// Removing a method is allowed only while another one remains.
-const canRemoveSignInMethod = (user, method) => signInMethods(user).some((m) => m !== method);
+// Mongo filter that lets a provider go only while another one stays connected.
+// A password isn't enough: the freed GitHub/Google account could then open account after account.
+const whileAnotherProvider = (filter, provider) => ({
+  ...filter,
+  $or: PROVIDERS.filter((p) => p !== provider).map((p) => ({ [`${p}Id`]: { $type: 'string' } })),
+});
 
 // Mongoose 9 hooks get no `next`: throwing rejects the save.
 userSchema.pre('validate', function requireSignInMethod() {
@@ -42,7 +46,7 @@ userSchema.methods.toPublic = function toPublic() {
 };
 
 userSchema.statics.signInMethods = signInMethods;
-userSchema.statics.canRemoveSignInMethod = canRemoveSignInMethod;
+userSchema.statics.whileAnotherProvider = whileAnotherProvider;
 userSchema.statics.SIGN_IN_METHOD = SIGN_IN_METHOD;
 
 module.exports = mongoose.model('User', userSchema);

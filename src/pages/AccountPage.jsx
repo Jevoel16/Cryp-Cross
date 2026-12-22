@@ -63,7 +63,7 @@ export default function AccountPage() {
               <UsernameForm user={user} setUser={setUser} />
             </dd>
           </dl>
-          <ConnectedAccounts user={user} setUser={setUser} />
+          <ConnectedAccounts user={user} setUser={setUser} refresh={refresh} />
           <PasswordForm user={user} setUser={setUser} refresh={refresh} />
           <Stats />
           <p className="account-actions">

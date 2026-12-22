@@ -34,8 +34,9 @@ async function changeUsername(user, username) {
   return user;
 }
 
+// Asked before any change to how an account signs in, so a stolen session can't take it over.
 // `recentSignIn` is true inside the 10 minute GitHub/Google window; otherwise the current password is the proof.
-async function changePassword(user, { password, currentPassword }, { recentSignIn }) {
+async function proveIdentity(user, { currentPassword, recentSignIn }) {
   let proven = recentSignIn;
   if (!proven && user.passwordHash && currentPassword) {
     proven = await bcrypt.compare(currentPassword, user.passwordHash);
@@ -44,10 +45,14 @@ async function changePassword(user, { password, currentPassword }, { recentSignI
     throw new HttpError(
       403,
       user.passwordHash
-        ? 'Current password is wrong. Forgot it? Sign in with GitHub or Google, then set a new one.'
-        : 'Sign in with GitHub or Google again, then set your password within 10 minutes.',
+        ? 'Current password is wrong. Forgot it? Sign in with GitHub or Google, then try again within 10 minutes.'
+        : 'Sign in with GitHub or Google again, then try again within 10 minutes.',
     );
   }
+}
+
+async function changePassword(user, { password, currentPassword }, { recentSignIn }) {
+  await proveIdentity(user, { currentPassword, recentSignIn });
   user.passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
   user.passwordChangedAt = new Date();
   await user.save();
@@ -75,17 +80,36 @@ async function uniqueUsername(hint) {
   return `player_${crypto.randomBytes(4).toString('hex')}`;
 }
 
-// Finds or creates the account for a provider profile. Returns { user } or { error: 'linked' }.
+// Refused while the provider is connected, so a new one never silently replaces it.
+async function startLink(user, provider, proof) {
+  if (user[providerField(provider)]) throw new HttpError(409, 'Disconnect the current one first.');
+  await proveIdentity(user, proof);
+}
+
+// The filter repeats the "not connected yet" check, and a provider someone else owns hits the unique index.
+async function linkProvider(user, field, providerId) {
+  try {
+    const linked = await User.findOneAndUpdate(
+      { _id: user._id, [field]: { $exists: false } },
+      { $set: { [field]: providerId, passwordChangedAt: new Date() } },
+      { returnDocument: 'after' },
+    );
+    return linked ? { user: linked } : { error: 'connected' };
+  } catch (error) {
+    if (error.code === DUPLICATE_KEY) return { error: 'linked' };
+    throw error;
+  }
+}
+
+// Finds or creates the account for a provider profile. Returns { user } or { error } ('linked' or 'connected').
 async function resolveOAuthAccount(provider, profile, linkUser) {
   const field = providerField(provider);
   const owner = await User.findOne({ [field]: profile.providerId });
 
   // Connecting from the Account page.
   if (linkUser) {
-    if (owner && !owner._id.equals(linkUser._id)) return { error: 'linked' };
-    linkUser[field] = profile.providerId;
-    await linkUser.save();
-    return { user: linkUser };
+    if (owner) return owner._id.equals(linkUser._id) ? { user: owner } : { error: 'linked' };
+    return linkProvider(linkUser, field, profile.providerId);
   }
   if (owner) return { user: owner };
 
@@ -104,16 +128,18 @@ async function resolveOAuthAccount(provider, profile, linkUser) {
   }
 }
 
-// Disconnects a provider, unless it is the account's only way to sign in.
-async function unlinkProvider(user, provider) {
+// Disconnects a provider while another stays; the database checks that, so two at once can't remove both.
+async function unlinkProvider(user, provider, proof) {
   const field = providerField(provider);
   if (!user[field]) return user;
-  if (!User.canRemoveSignInMethod(user, provider)) {
-    throw new HttpError(400, 'This is your only way to sign in. Set a password or connect another account first.');
-  }
-  user[field] = undefined;
-  await user.save();
-  return user;
+  await proveIdentity(user, proof);
+  const updated = await User.findOneAndUpdate(
+    User.whileAnotherProvider({ _id: user._id }, provider),
+    { $unset: { [field]: 1 }, $set: { passwordChangedAt: new Date() } },
+    { returnDocument: 'after' },
+  );
+  if (!updated) throw new HttpError(400, 'This is your only connected account. Connect another one first.');
+  return updated;
 }
 
 module.exports = {
@@ -121,6 +147,7 @@ module.exports = {
   verifyLogin,
   changeUsername,
   changePassword,
+  startLink,
   resolveOAuthAccount,
   unlinkProvider,
   usernameBase,

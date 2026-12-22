@@ -1,19 +1,14 @@
 const express = require('express');
 const { rateLimit } = require('express-rate-limit');
 const accounts = require('../services/accounts');
-const { validateLogin, validateUsername, validatePasswordChange } = require('../lib/validate');
+const { USERNAME, validateLogin, validateUsername, validatePasswordChange } = require('../lib/validate');
+const { sessionCookieName } = require('../lib/session');
 const { createRateLimitStore } = require('../lib/rateLimitStore');
 const { requireAuth, loadSessionUser } = require('../middleware/auth');
 const { createOAuthRouter } = require('./oauth');
 const { appUrl } = require('../lib/oauth');
 const { AUTH_VIA, canSetPasswordWithoutCurrent, signIn } = require('../lib/sessionAuth');
-const { badRequest, handle, ok } = require('../lib/httpError');
-
-// Returns the cleaned data, or throws a 400 listing every problem.
-function valid({ errors, data }) {
-  if (errors.length) throw badRequest(errors.join('; '), { errors });
-  return data;
-}
+const { handle, ok, valid } = require('../lib/httpError');
 
 // Brute-force guard for credential endpoints (counts shared via MongoDB).
 const createAuthLimiter = () =>
@@ -26,6 +21,27 @@ const createAuthLimiter = () =>
     message: { success: false, message: 'Too many attempts, please try again later' },
   });
 
+// Failed logins per username from every address together, so changing IP doesn't give endless guesses.
+// GitHub/Google sign-in still works for a player whose username is being guessed at.
+const FAILED_LOGINS_PER_USERNAME = 50;
+const createUsernameLimiter = () =>
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: FAILED_LOGINS_PER_USERNAME,
+    skipSuccessfulRequests: true,
+    keyGenerator: (req) => {
+      const { username } = validateLogin(req.body).data;
+      return USERNAME.test(username) ? username : 'invalid';
+    },
+    store: createRateLimitStore('login-user'),
+    standardHeaders: false,
+    legacyHeaders: false,
+    message: {
+      success: false,
+      message: 'Too many failed logins for this username. Sign in with GitHub or Google, or try again later.',
+    },
+  });
+
 // Looser OAuth limit: two requests per sign-in, no password to guess (see docs/architecture.md#rate-limits).
 const createOAuthLimiter = () =>
   rateLimit({
@@ -35,13 +51,12 @@ const createOAuthLimiter = () =>
     standardHeaders: 'draft-7',
     legacyHeaders: false,
     handler: (req, res) => {
-      const linking =
-        req.query.link === '1' || Boolean(req.session && req.session.oauth && req.session.oauth.linkUserId);
+      const linking = Boolean(req.session?.oauth?.linkUserId);
       res.redirect(302, `${appUrl()}${linking ? '/account' : '/login'}?oauth=busy`);
     },
   });
 
-// New session id on login (no fixation); `via` is an AUTH_VIA value.
+// New session ID on login and sign-in method changes, so a copied cookie stops working; `via` is an AUTH_VIA value.
 function startSession(req, user, via) {
   return new Promise((resolve, reject) => {
     req.session.regenerate((err) => {
@@ -55,10 +70,12 @@ function startSession(req, user, via) {
 function createAuthRouter() {
   const router = express.Router();
   const authLimiter = createAuthLimiter();
+  const usernameLimiter = createUsernameLimiter();
 
   router.post(
     '/login',
     authLimiter,
+    usernameLimiter,
     handle(async (req, res) => {
       const user = await accounts.verifyLogin(valid(validateLogin(req.body)));
       await startSession(req, user, AUTH_VIA.PASSWORD);
@@ -70,7 +87,12 @@ function createAuthRouter() {
     if (!req.session) return res.json({ success: true });
     req.session.destroy((err) => {
       if (err) return next(err);
-      res.clearCookie('cc.sid', { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production' });
+      res.clearCookie(sessionCookieName(), {
+        path: '/',
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: process.env.NODE_ENV === 'production',
+      });
       res.json({ success: true });
     });
   });
@@ -106,12 +128,12 @@ function createAuthRouter() {
       const recentSignIn = canSetPasswordWithoutCurrent(req.session);
       const user = await accounts.changePassword(req.user, data, { recentSignIn });
       // Ends every other session and closes the OAuth grace window.
-      signIn(req.session, user._id, AUTH_VIA.PASSWORD, user.passwordChangedAt.getTime());
+      await startSession(req, user, AUTH_VIA.PASSWORD);
       ok(res, user.toPublic(), 'Password saved');
     }),
   );
 
-  router.use(createOAuthRouter({ oauthLimiter: createOAuthLimiter(), startSession }));
+  router.use(createOAuthRouter({ authLimiter, oauthLimiter: createOAuthLimiter(), startSession }));
 
   return router;
 }

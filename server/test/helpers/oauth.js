@@ -71,18 +71,26 @@ async function setUpProviders() {
 }
 
 // Runs the browser side of the flow: start, (provider approves), callback.
-async function signIn(tab, provider, code, { from, link } = {}) {
-  const query = new URLSearchParams();
-  if (from) query.set('from', from);
-  if (link) query.set('link', '1');
+async function signIn(tab, provider, code, { from } = {}) {
+  const query = new URLSearchParams(from ? { from } : {});
   const start = await tab.get(`/api/auth/oauth/${provider}?${query}`);
   assert.equal(start.status, 302);
-  const authorize = new URL(start.headers.get('location'));
+  return finish(tab, provider, code, new URL(start.headers.get('location')));
+}
+
+// Connects a provider from the Account page.
+async function connect(tab, provider, code, body) {
+  const start = await tab.post(`/api/auth/oauth/${provider}/link`, body);
+  assert.equal(start.status, 200, start.body.message);
+  return finish(tab, provider, code, new URL(start.body.data.url));
+}
+
+async function finish(tab, provider, code, authorize) {
   const state = authorize.searchParams.get('state');
   const callback = await tab.get(
     `/api/auth/oauth/${provider}/callback?code=${encodeURIComponent(code)}&state=${state}`,
   );
-  return { start, authorize, callback, location: callback.headers.get('location') };
+  return { authorize, callback, location: callback.headers.get('location') };
 }
 
-module.exports = { APP_URL, setUpProviders, signIn };
+module.exports = { APP_URL, setUpProviders, signIn, connect };
