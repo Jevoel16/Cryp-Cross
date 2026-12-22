@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import SectionWrapper from '../components/SectionWrapper';
 import FormMessage from '../components/FormMessage';
 import { describedBy } from '../lib/forms';
@@ -43,6 +43,10 @@ export default function LoginPage() {
 
   return (
     <SectionWrapper title="Log In" className="auth-section">
+      <p className="hint">
+        Signing in uses a cookie that keeps you signed in on this browser for up to 30 days, or 14 days without a visit.
+        See <Link to="/privacy">Privacy</Link>.
+      </p>
       <OAuthButtons from={safeFrom} divider="or log in with your username" />
       {status === 'ready' && !providers.length && (
         <p className="hint">Sign-in providers are not set up on this server yet.</p>

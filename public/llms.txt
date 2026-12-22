@@ -10,6 +10,7 @@
 - [Past puzzles](/puzzles): Earlier days with answers
 - [How it works](/idea): The three ciphers and the features
 - [Accessibility](/accessibility): The WCAG 2.2 AA target, known gaps and how to report a problem
+- [Privacy](/privacy): What is stored, what the leaderboard shows, every cookie and storage key, and how to delete your data
 
 ## Source
 

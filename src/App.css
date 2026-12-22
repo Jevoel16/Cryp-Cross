@@ -1793,6 +1793,58 @@ article.cipher-demo + article.cipher-demo {
   padding: var(--space-3) var(--space-4);
 }
 
+.storage-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.storage-table th,
+.storage-table td {
+  padding: var(--space-3) var(--space-3) var(--space-3) 0;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.storage-table th[scope='row'] {
+  min-width: 10.5em;
+}
+
+.storage-table code {
+  overflow-wrap: anywhere;
+}
+
+.storage-table .hint {
+  display: block;
+  font-weight: 400;
+}
+
+/* Three columns don't fit a phone, so each row becomes a short stack. */
+@media (max-width: 600px) {
+  .storage-table thead {
+    display: none;
+  }
+
+  .storage-table td:last-child::before {
+    content: 'Lasts: ';
+    font-weight: 700;
+  }
+
+  .storage-table tr {
+    display: block;
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .storage-table th,
+  .storage-table td {
+    display: block;
+    padding: 0 0 var(--space-1);
+    border-bottom: 0;
+  }
+}
+
 .archive-link a {
   display: inline-flex;
   align-items: center;

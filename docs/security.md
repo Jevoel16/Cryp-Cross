@@ -8,7 +8,7 @@ How Cryp-Cross meets each item of its security checklist, and which items don't 
 |------|-------|----------|
 | Username, GitHub and Google user IDs, optional bcrypt password hash | `users` | Until the account is removed |
 | Saved grids, start and solve times, check counts | `attempts` | Indefinitely (they feed stats and past leaderboards) |
-| Session ID, user ID, sign-in time and method | `sessions` | 14 days after the last request, 30 days after sign-in at most |
+| Session ID, user ID, sign-in time and method | `sessions` | 14 days after the last request, 30 days after sign-in at most, or 10 minutes for a sign-in that was never finished |
 | Request counters keyed by IP address, and failed logins by username | rate-limit collections | 15 minutes |
 
 No email address, real name, profile picture or access token is stored. GitHub is asked for no scope and Google for `openid profile` only; the access token is used once to read the profile and then dropped.
@@ -22,7 +22,7 @@ No email address, real name, profile picture or access token is stored. GitHub i
 | 3 | Per-user data scoping | Done | Every attempt query filters by the session's user ID. No route takes a user ID from the client. |
 | 4 | Verify email on sign-up | Not applicable | No email is collected; identity comes from GitHub or Google. |
 | 5 | Hashed passwords | Done | bcrypt, cost 12 (`server/services/accounts.js`). |
-| 6 | No tokens in `localStorage` | Done | The session is an `httpOnly`, `SameSite=Lax` cookie, `Secure` in production. `localStorage` holds only the theme, the grid draft and the guest timer. |
+| 6 | No tokens in `localStorage` | Done | The session is an `httpOnly`, `SameSite=Lax` cookie, `Secure` in production. `localStorage` holds only the theme, the grid draft and the guest timer; logout removes the last two. |
 | 7 | Secrets only on the server | Done | The frontend bundle gets only `VITE_API_URL` and `VITE_SITE_URL`. |
 | 8 | `.env` out of git | Done | `.env` is gitignored; `.env.example` files hold placeholders only. |
 | 9 | No secrets or personal data in logs | Done | Errors log the method, path and message only; OAuth tokens and profiles are never logged. |
@@ -44,7 +44,7 @@ No email address, real name, profile picture or access token is stored. GitHub i
 | 25 | Limits | Done | 10 KB body limit; lists capped at 60 (archive), 50 (leaderboard) and 30 (history); 5 second query limit and a socket timeout. |
 | 26 | Redirects and server-side fetches | Done | `from` must be a same-site path (`safeRedirectPath`); redirect hosts come from environment variables; OAuth endpoints are fixed constants. |
 | 27 | Secret scanning | Done | gitleaks scans the full history in CI. The removed demo account's public credentials stay in history, so `.gitleaks.toml` still allow-lists that file. |
-| 28 | Least privilege and minimal data | Partly yours | The app needs `readWrite` on its one database and nothing else; create the Atlas user with only that role. Data collected is listed above. |
+| 28 | Least privilege and minimal data | Partly yours | The [privacy page](https://cryp-cross.jevoelorbilla.dev/privacy) lists what is collected. The app needs `readWrite` on its one database and nothing else; create the Atlas user with only that role. Data collected is listed above. |
 | 29 | This document | Done | Linked from the README. |
 | 30 | Modern Web Guidance security guides | Applies to future work | No user HTML is rendered and sign-in is already built. The `security/` guides (passkeys, Trusted Types, sanitizing HTML) get checked before the next change to sign-in. |
 
