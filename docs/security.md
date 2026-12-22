@@ -1,6 +1,6 @@
 # Security
 
-How Cryp-Cross meets each item of its security checklist, and which items don't apply. To report a problem, open an issue at [github.com/Jevoel16/Cryp-Cross](https://github.com/Jevoel16/Cryp-Cross/issues) without exploit details and ask for a private contact.
+How Cryp-Cross meets each item of its security checklist, and which items don't apply. To report a problem, follow [SECURITY.md](../SECURITY.md).
 
 ## What is stored
 
@@ -8,8 +8,8 @@ How Cryp-Cross meets each item of its security checklist, and which items don't 
 |------|-------|----------|
 | Username, GitHub and Google user IDs, optional bcrypt password hash | `users` | Until the account is removed |
 | Saved grids, start and solve times, check counts | `attempts` | Indefinitely (they feed stats and past leaderboards) |
-| Session ID, user ID, sign-in time and method | `sessions` | 14 days after the last request |
-| Request counters keyed by IP address | rate-limit collections | 15 minutes |
+| Session ID, user ID, sign-in time and method | `sessions` | 14 days after the last request, 30 days after sign-in at most |
+| Request counters keyed by IP address, and failed logins by username | rate-limit collections | 15 minutes |
 
 No email address, real name, profile picture or access token is stored. GitHub is asked for no scope and Google for `openid profile` only; the access token is used once to read the profile and then dropped.
 
@@ -31,14 +31,14 @@ No email address, real name, profile picture or access token is stored. GitHub i
 | 12 | XSS | Done | React escapes output, there is no `innerHTML`, and the CSP allows scripts from `'self'` only. |
 | 13 | Uploads | Not applicable | There are no uploads. |
 | 14 | Webhooks | Not applicable | There are no webhooks. |
-| 15 | Rate limiting | Done | 300 requests and 60 writes per 15 minutes per IP, 10 for login and password changes, 30 for OAuth. Counters are shared through MongoDB. |
+| 15 | Rate limiting | Done | 300 requests and 60 writes per 15 minutes per IP, 10 for login, password and provider changes, 30 for OAuth, 300 for autosave and 30 for logout, plus 50 failed logins per username. IPv6 is counted per /56 network. Counters are shared through MongoDB. |
 | 16 | CORS | Done | An explicit allow-list from `CORS_ORIGINS` with credentials; never `*`. |
 | 17 | No debug output in production | Done | The central error handler answers `Internal Server Error` and logs the detail server-side. |
 | 18 | Patched dependencies | Done | `npm audit --audit-level=high` runs in CI for the frontend and the backend. |
 | 19 | Security scan before release | Due before the next release | `/security-review` is run before each release and its findings fixed first. Last run: v2.0.0; the changes since then are due a run before the next release. |
-| 20 | CSRF | Done | Writes need an allowed `Origin` and a JSON body, on top of the `SameSite=Lax` cookie (`csrfGuard` in `server/app.js`). OAuth uses `state` and PKCE. |
+| 20 | CSRF | Done | Writes need an allowed `Origin` and a JSON body, on top of the `SameSite=Lax` cookie (`csrfGuard` in `server/app.js`). No `GET` changes an attempt or account; the only state it sets is a pending sign-in. OAuth uses `state` and PKCE. |
 | 21 | Security headers | Done | Site: CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `frame-ancestors 'none'` in `vercel.json` and `serve.json`. API: the same through helmet, plus `Cache-Control: no-store`. |
-| 22 | Sessions | Done | New session ID on every login; 14-day idle expiry; logout destroys the session; a password change ends every other session. There are no reset tokens. |
+| 22 | Sessions | Done | New session ID on every login and every sign-in method change; 14-day idle expiry and a 30-day maximum; logout destroys the session; changing the password or a connected provider needs proof of identity and ends every other session. The cookie is `__Host-` prefixed in production. There are no reset tokens. |
 | 23 | No account enumeration | Done | Login gives one message and compares against a dummy hash when the user is unknown. Usernames are public on the leaderboard, so "username taken" reveals nothing new. |
 | 24 | Access-control tests | Done | `server/test/play.test.js` proves every ranked route answers 401 signed out and that one player's saves, checks and solves never change another's attempt or stats. |
 | 25 | Limits | Done | 10 KB body limit; lists capped at 60 (archive), 50 (leaderboard) and 30 (history); 5 second query limit and a socket timeout. |
@@ -56,6 +56,5 @@ Versions up to 2.2 seeded a `demo` user whose password is public in the git hist
 
 - A player can read the public clues signed out, then sign in and submit after `MIN_SOLVE_SECONDS`. Accepted so guests can play.
 - Attempts are kept indefinitely; there is no self-service account deletion yet.
-- The 4 moderate `npm audit` findings are in ESLint's development tooling and don't ship.
 
 [Back to README](../README.md)

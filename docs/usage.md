@@ -16,7 +16,7 @@ Step-by-step flows for each kind of user. For running the app locally, see the R
 2. Open **Play**. Your letters now save to your account and the timer starts.
 3. **Check** marks each clue green (right) or red (wrong); editing clears the marks. **Submit** is enabled once every cell is filled.
 4. When solved, the grid locks and shows your time and rank. See **Leaderboard** and your streaks on your **Account** page (click your username).
-5. On **Account**, change the generated username, connect the other provider, and optionally **Add a password**. Right after a GitHub/Google sign-in no current password is needed; later, changing it asks for the current one.
+5. On **Account**, change the generated username, connect the other provider, and optionally **Add a password**. Right after a GitHub/Google sign-in no current password is needed; later, changing it or connecting and disconnecting accounts asks for the current one. One account always stays connected.
 6. With a password set, log in on `/login` with **username + password** instead.
 7. Forgot your password? On **Account**, use *Sign in again with GitHub/Google*, then set a new password within 10 minutes. Saving it signs out your other sessions.
 

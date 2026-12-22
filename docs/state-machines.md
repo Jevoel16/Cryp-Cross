@@ -28,7 +28,7 @@ States: `notStarted` (no document), `started`, `solved`.
 | `solved` | `solved` | `solved` (no change) | `solved` (no change) | rejected (409) |
 
 What must stay true:
-- Only `GET /api/puzzles/today/progress` (`open`) creates an attempt and starts its timer.
+- Only `POST /api/puzzles/today/progress` (`open`) creates an attempt and starts its timer.
 - Every write uses the filter `solvedAt: { $exists: false }`, so the database applies it only while the attempt is unsolved. Two submits at once record one solve; the other gets 409.
 - A solved grid, time and check count never change again.
 
@@ -45,7 +45,7 @@ States: `anonymous`, `password`, `oauthFresh` (GitHub/Google sign-in in the last
 | `oauthFresh` | `password` | `oauthFresh` | `oauthExpired` | `password` | `anonymous` |
 | `oauthExpired` | `password` | `oauthFresh` | (no change) | `password` | `anonymous` |
 
-Only `oauthFresh` may set a password without the current one. Saving a password moves the session to `password`, which closes that window. A session becomes stale when the password changed after it signed in.
+Only `oauthFresh` may set a password, or connect or disconnect a provider, without the current password. Saving a password moves the session to `password`, which closes that window. Connecting a provider counts as a GitHub/Google sign-in. A session becomes stale when a sign-in method changed after it signed in, or 30 days after the sign-in.
 
 ## Sign-in methods
 
@@ -53,8 +53,9 @@ An account can sign in with a password, GitHub or Google. `signInMethods(user)` 
 
 | Event | Allowed when |
 |-------|--------------|
-| Add a method | Always |
-| Remove a method | Another method remains (`canRemoveSignInMethod`) |
+| Set a password | The player proved who they are (`proveIdentity`) |
+| Connect a provider | Same proof, and that provider is not connected yet |
+| Disconnect a provider | Same proof, and another provider stays connected (`whileAnotherProvider`, checked by the database) |
 | Save the account | The list is not empty (checked before every save) |
 
 ## Auth session

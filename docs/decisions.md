@@ -13,7 +13,7 @@ The non-obvious choices in Cryp-Cross: the problem, what was considered, what wa
 
 - **Problem:** a leaderboard is worthless if the client reports its own time.
 - **Options:** trust a client timer; start a server timer on first save; start it when the puzzle is opened.
-- **Choice:** the timer starts only on `GET /api/puzzles/today/progress`, solves under `MIN_SOLVE_SECONDS` are refused, and the puzzle seed is an HMAC of the date so tomorrow's answers can't be computed from the public source.
+- **Choice:** the timer starts only on `POST /api/puzzles/today/progress`, solves under `MIN_SOLVE_SECONDS` are refused, and the puzzle seed is an HMAC of the date so tomorrow's answers can't be computed from the public source.
 - **Trade-off:** a player can still read the clues signed out, then sign in and submit after the minimum time. That is accepted so guests can keep playing without an account.
 
 ## Guests can play, but nothing they do is stored

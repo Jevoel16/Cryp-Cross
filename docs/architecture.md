@@ -24,13 +24,23 @@ Counters live in MongoDB (`server/lib/rateLimitStore.js`). On serverless hosts e
 
 GitHub/Google sign-in has its own, looser budget (`OAUTH_RATE_LIMIT`). Each attempt costs two requests (start and callback) and no password can be guessed through it, so sharing the login budget locked players out after a few retries. Browsers reach these routes by navigation, so going over the limit sends them back to the login page with a message instead of a raw JSON error.
 
+Failed logins are also counted per username (50 per 15 minutes) across all addresses, so guessing one player's password from many IPs stops too. The cap only affects password login: GitHub and Google still work for that player. IPv6 clients are counted per /56 network, because one connection usually owns a whole block of addresses.
+
+Autosave (300) and logout (30) have their own budgets. They used to share the 60 writes, and a long solve could then block Submit and Log out.
+
+## Changing how an account signs in
+
+Setting a password, connecting a provider and disconnecting one all need the current password or a GitHub/Google sign-in within 10 minutes (`proveIdentity` in `server/services/accounts.js`). Otherwise someone with an open session could connect their own Google account and come back through it. Each of these changes sets `passwordChangedAt`, which ends every other session, and gives the current one a new ID, so a copied cookie stops working.
+
+One provider always stays connected. If a password were enough, the same GitHub account could be disconnected and used again to open any number of players.
+
 ## OAuth host
 
 The provider redirects to the callback's host, and the session cookie that holds `state` only exists on the host where sign-in started. When the site is also served on another domain (for example `*.vercel.app` beside a custom domain), sign-in first restarts on the callback's host. The target comes from environment variables only, so this is not an open redirect.
 
 ## Solve timer
 
-The attempt (and its timer) is created only when a signed-in player opens today's puzzle with `GET /api/puzzles/today/progress`. If saving, checking or submitting could create it too, a pre-solved grid could be submitted as the very first request with a near-zero time. Solves faster than `MIN_SOLVE_SECONDS` are refused, and the puzzle seed is `HMAC(PUZZLE_SECRET, date)` so future puzzles can't be worked out from the public source.
+The attempt (and its timer) is created only when a signed-in player opens today's puzzle with `POST /api/puzzles/today/progress`. It is a POST so the CSRF guard covers it: a link on another site could otherwise start a player's timer. If saving, checking or submitting could create it too, a pre-solved grid could be submitted as the very first request with a near-zero time. Solves faster than `MIN_SOLVE_SECONDS` are refused, and the puzzle seed is `HMAC(PUZZLE_SECRET, date)` so future puzzles can't be worked out from the public source.
 
 ## Puzzle generator
 

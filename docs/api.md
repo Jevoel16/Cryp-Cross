@@ -5,7 +5,7 @@ The Express API in `server/`. Base URL: `http://localhost:5000` in development (
 ## Conventions
 
 - Every answer is JSON: `{ "success": true, "data": ... }`, or `{ "success": false, "message": "..." }` with an HTTP error status. Validation errors also list each problem in `errors`.
-- The session is an `httpOnly` cookie (`cc.sid`). Send it back on later requests (`curl -c jar -b jar`).
+- The session is an `httpOnly` cookie (`cc.sid`, or `__Host-cc.sid` in production). Send it back on later requests (`curl -c jar -b jar`).
 - Writes (`POST`, `PUT`) need `Content-Type: application/json` and, from a browser, an allowed `Origin`.
 - `grid` is an array of rows shaped like the puzzle layout: `#` for a block, `A-Z` or a space for an open cell.
 - Responses are never cached (`Cache-Control: no-store`).
@@ -14,9 +14,9 @@ The Express API in `server/`. Base URL: `http://localhost:5000` in development (
 |--------|---------|
 | `400` | Invalid body, JSON or date. `message` says why. |
 | `401` | Not logged in, or wrong username or password |
-| `403` | Foreign `Origin`, or a password change without proof |
+| `403` | Foreign `Origin`, or a sign-in method changed without proof (current password or a recent GitHub/Google sign-in) |
 | `404` | Puzzle or route not found |
-| `409` | Username taken, puzzle not opened yet, or puzzle already solved |
+| `409` | Username taken, provider already connected, puzzle not opened yet, or puzzle already solved |
 | `413` | Body larger than 10 KB |
 | `415` | Write request without a JSON body |
 | `429` | Rate limit exceeded |
@@ -111,12 +111,14 @@ curl http://localhost:5000/api/puzzles/2026-11-10
 
 ## Playing
 
-The ranked routes need a session. `GET progress` must come first: it creates the attempt and starts the timer.
+The ranked routes need a session. `POST progress` must come first: it creates the attempt and starts the timer.
 
-### `GET /api/puzzles/today/progress`
+### `POST /api/puzzles/today/progress`
+
+Opens today's puzzle, or returns the attempt already open.
 
 ```bash
-curl -b jar http://localhost:5000/api/puzzles/today/progress
+curl -b jar -X POST http://localhost:5000/api/puzzles/today/progress -H "Content-Type: application/json" -d '{}'
 ```
 
 ```json
@@ -128,7 +130,7 @@ curl -b jar http://localhost:5000/api/puzzles/today/progress
 
 ### `PUT /api/puzzles/today/progress`
 
-Saves letters. `409` until the puzzle was opened with `GET`. A solved grid is returned unchanged.
+Saves letters. `409` until the puzzle was opened with `POST`. A solved grid is returned unchanged.
 
 ```bash
 curl -b jar -X PUT http://localhost:5000/api/puzzles/today/progress \
@@ -323,7 +325,7 @@ curl -b jar -X PUT http://localhost:5000/api/auth/password \
 
 ### `GET /api/auth/oauth/:provider?from=/play`
 
-A browser navigation, not a fetch: redirects to GitHub or Google. Add `link=1` while signed in to connect the provider to your account.
+A browser navigation, not a fetch: redirects to GitHub or Google.
 
 ```bash
 curl -i "http://localhost:5000/api/auth/oauth/github?from=/play"
@@ -336,19 +338,35 @@ Location: https://github.com/login/oauth/authorize?client_id=...&state=...&code_
 
 ### `GET /api/auth/oauth/:provider/callback`
 
-Where the provider sends the browser back. Signs in and redirects to `APP_URL` + `from`, or to `/login?oauth=<code>` with one of `denied`, `state`, `failed`, `linked` or `busy`.
+Where the provider sends the browser back. Signs in and redirects to `APP_URL` + `from`, or to `/login?oauth=<code>` with one of `denied`, `state`, `failed` or `busy`. When connecting a provider it returns to `/account` instead, with `?linked=<provider>` or an error that can also be `linked` or `connected`.
 
 ```
 HTTP/1.1 302 Found
 Location: https://cryp-cross.example.dev/play
 ```
 
-### `POST /api/auth/oauth/:provider/unlink`
+### `POST /api/auth/oauth/:provider/link`
 
-Disconnects a provider. Refused with `400` if it is the account's only way to sign in.
+Starts connecting a provider to your account and returns the URL to send the browser to. Needs `currentPassword` unless you signed in with GitHub or Google in the last 10 minutes (`403` otherwise). `409` if that provider is already connected. Finishing it signs out your other sessions.
 
 ```bash
-curl -b jar -X POST http://localhost:5000/api/auth/oauth/github/unlink -H "Content-Type: application/json" -d '{}'
+curl -b jar -X POST http://localhost:5000/api/auth/oauth/google/link \
+  -H "Content-Type: application/json" \
+  -d '{ "currentPassword": "a long password" }'
+```
+
+```json
+{ "success": true, "data": { "url": "https://accounts.google.com/o/oauth2/v2/auth?client_id=...&state=..." } }
+```
+
+### `POST /api/auth/oauth/:provider/unlink`
+
+Disconnects a provider and signs out your other sessions. Needs the same proof as connecting. Refused with `400` if it is the only connected provider.
+
+```bash
+curl -b jar -X POST http://localhost:5000/api/auth/oauth/github/unlink \
+  -H "Content-Type: application/json" \
+  -d '{ "currentPassword": "a long password" }'
 ```
 
 ```json
