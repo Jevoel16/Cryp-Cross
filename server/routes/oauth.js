@@ -31,6 +31,8 @@ function beginAttempt(req, provider, { from, linkUserId = null }) {
     linkUserId,
     at: Date.now(),
   };
+  // A visitor who never finishes signing in shouldn't keep a two-week cookie; signing in starts a new session.
+  if (!req.session.userId) req.session.cookie.maxAge = ATTEMPT_TTL_MS;
   return new Promise((resolve, reject) => {
     req.session.save((err) => (err ? reject(err) : resolve(oauth.authorizeUrl(provider, attempt))));
   });

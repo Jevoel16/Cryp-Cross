@@ -159,6 +159,18 @@ describe('sign in with GitHub and Google', () => {
     assert.equal(await User.countDocuments(), 0);
   });
 
+  test('the cookie lasts 10 minutes until sign-in finishes, then 14 days', async () => {
+    fake.profiles.set('octo', { id: 101, login: 'octo' });
+    const minutesLeft = (res) =>
+      Math.round((new Date(/Expires=([^;]+)/.exec(res.headers.get('set-cookie'))[1]) - Date.now()) / 60_000);
+    const tab = createClient(api.base);
+    assert.equal(minutesLeft(await tab.get('/api/auth/oauth/github')), 10);
+    const { callback } = await signIn(tab, 'github', 'octo');
+    assert.equal(minutesLeft(callback), 14 * 24 * 60);
+    // Starting again while signed in must not shorten the session.
+    assert.equal(minutesLeft(await tab.get('/api/auth/oauth/github')), 14 * 24 * 60);
+  });
+
   test('an expired attempt and a failed code exchange are refused', async () => {
     const tab = createClient(api.base);
     const realNow = Date.now;

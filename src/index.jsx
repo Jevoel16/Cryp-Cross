@@ -9,11 +9,12 @@ import '@fontsource/jetbrains-mono/latin-700.css';
 import { Analytics } from '@vercel/analytics/react';
 import './index.css';
 import App from './App';
+import { filterAnalytics } from './lib/analytics';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <App />
     {/* Cookieless page views; served from /_vercel/insights on the same origin, so CSP 'self' still holds. */}
-    <Analytics />
+    <Analytics beforeSend={filterAnalytics} />
   </React.StrictMode>,
 );

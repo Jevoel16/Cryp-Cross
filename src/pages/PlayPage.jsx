@@ -13,7 +13,7 @@ import { buildBoard, entryCells, isFilled, lettersToRows, rowsToLetters } from '
 import { formatDuration } from '../lib/format';
 import { ClockIcon } from '../components/Icons';
 import { fetchTodayPuzzle } from '../lib/todayPuzzle';
-import { readDraft, readGuestClock, writeDraft, writeGuestClock } from '../lib/playStorage';
+import { clearOlderPlay, readDraft, readGuestClock, writeDraft, writeGuestClock } from '../lib/playStorage';
 import { PHASE, PLAYER_EVENT, initialPlayerState, playerReducer } from '../lib/playerMachine';
 import { PLAY_STATUS, PROGRESS_EVENT, initialProgress, playStatus, progressReducer } from '../lib/playStatus';
 import { LOAD } from '../lib/loadMachine';
@@ -210,6 +210,8 @@ function TodayPuzzle({ puzzle }) {
   const [request, dispatch] = useReducer(progressReducer, initialProgress);
   const status = playStatus({ authLoading: loading, user, request });
   const isPlayer = Boolean(user);
+
+  useEffect(() => clearOlderPlay(puzzle.date), [puzzle.date]);
 
   useEffect(() => {
     if (!isPlayer) return;

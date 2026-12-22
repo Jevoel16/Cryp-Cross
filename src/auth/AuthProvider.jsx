@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer } from 'react';
 import { api } from '../api';
+import { clearAllPlay } from '../lib/playStorage';
 import { AuthContext } from './authContext';
 import { AUTH_EVENT, AUTH_STATUS, authReducer, initialAuth } from './authMachine';
 
@@ -24,6 +25,7 @@ export default function AuthProvider({ children }) {
   // Only signs out here once the server has ended the session.
   const logout = useCallback(async () => {
     await api('/auth/logout', { method: 'POST' });
+    clearAllPlay();
     dispatch({ type: AUTH_EVENT.LOGGED_OUT });
   }, []);
 
