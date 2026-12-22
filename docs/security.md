@@ -6,8 +6,8 @@ How Cryp-Cross meets each item of its security checklist, and which items don't 
 
 | Data | Where | Kept for |
 |------|-------|----------|
-| Username, GitHub and Google user IDs, optional bcrypt password hash | `users` | Until the account is removed |
-| Saved grids, start and solve times, check counts | `attempts` | Indefinitely (they feed stats and past leaderboards) |
+| Username, GitHub and Google user IDs, optional bcrypt password hash | `users` | Until the player deletes the account |
+| Saved grids, start and solve times, check counts | `attempts` | Until the player deletes the account (they feed stats and past leaderboards) |
 | Session ID, user ID, sign-in time and method | `sessions` | 14 days after the last request, 30 days after sign-in at most, or 10 minutes for a sign-in that was never finished |
 | Request counters keyed by IP address, and failed logins by username | rate-limit collections | 15 minutes |
 
@@ -55,6 +55,6 @@ Versions up to 2.2 seeded a `demo` user whose password is public in the git hist
 ## Known limits
 
 - A player can read the public clues signed out, then sign in and submit after `MIN_SOLVE_SECONDS`. Accepted so guests can play.
-- Attempts are kept indefinitely; there is no self-service account deletion yet.
+- A deleted player can sign in again as a new account and solve the same day once more. It gains nothing over reading the clues signed out, which is accepted above.
 
 [Back to README](../README.md)

@@ -1,7 +1,13 @@
 const express = require('express');
 const { rateLimit } = require('express-rate-limit');
 const accounts = require('../services/accounts');
-const { USERNAME, validateLogin, validateUsername, validatePasswordChange } = require('../lib/validate');
+const {
+  USERNAME,
+  validateLogin,
+  validateUsername,
+  validateCurrentPassword,
+  validatePasswordChange,
+} = require('../lib/validate');
 const { sessionCookieName } = require('../lib/session');
 const { createRateLimitStore } = require('../lib/rateLimitStore');
 const { requireAuth, loadSessionUser } = require('../middleware/auth');
@@ -67,6 +73,21 @@ function startSession(req, user, via) {
   });
 }
 
+function endSession(req, res) {
+  return new Promise((resolve, reject) => {
+    req.session.destroy((err) => {
+      if (err) return reject(err);
+      res.clearCookie(sessionCookieName(), {
+        path: '/',
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: process.env.NODE_ENV === 'production',
+      });
+      resolve();
+    });
+  });
+}
+
 function createAuthRouter() {
   const router = express.Router();
   const authLimiter = createAuthLimiter();
@@ -83,19 +104,27 @@ function createAuthRouter() {
     }),
   );
 
-  router.post('/logout', (req, res, next) => {
-    if (!req.session) return res.json({ success: true });
-    req.session.destroy((err) => {
-      if (err) return next(err);
-      res.clearCookie(sessionCookieName(), {
-        path: '/',
-        httpOnly: true,
-        sameSite: 'lax',
-        secure: process.env.NODE_ENV === 'production',
-      });
+  router.post(
+    '/logout',
+    handle(async (req, res) => {
+      if (req.session) await endSession(req, res);
       res.json({ success: true });
-    });
-  });
+    }),
+  );
+
+  // Deletes the account, its attempts and every session.
+  router.delete(
+    '/account',
+    authLimiter,
+    requireAuth,
+    handle(async (req, res) => {
+      const { currentPassword } = valid(validateCurrentPassword(req.body));
+      const recentSignIn = canSetPasswordWithoutCurrent(req.session);
+      await accounts.deleteAccount(req.user, { currentPassword, recentSignIn });
+      await endSession(req, res);
+      res.json({ success: true });
+    }),
+  );
 
   // 200 with data: null when signed out, so the frontend can call it on every load.
   router.get(

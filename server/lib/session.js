@@ -43,4 +43,9 @@ function createSessionMiddleware() {
   });
 }
 
-module.exports = { createSessionMiddleware, sessionCookieName };
+// connect-mongo keeps each session as a JSON string, so the user ID is matched as text.
+async function deleteSessionsOf(userId) {
+  await mongoose.connection.collection('sessions').deleteMany({ session: { $regex: `"userId":"${userId}"` } });
+}
+
+module.exports = { createSessionMiddleware, deleteSessionsOf, sessionCookieName };

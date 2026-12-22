@@ -130,7 +130,7 @@ export default function PrivacyPage() {
       <article>
         <h2>How long it is kept</h2>
         <ul>
-          <li>Your account and solves: until you ask me to delete them</li>
+          <li>Your account and solves: until you delete them</li>
           <li>Sessions: until you log out, or as long as the cookie above lasts</li>
           <li>Request and failed login counts: about 15 minutes</li>
         </ul>
@@ -146,8 +146,13 @@ export default function PrivacyPage() {
       <article>
         <h2>Delete your account or data</h2>
         <p>
-          There is no delete button yet. Email <a href={`mailto:${EMAIL}`}>{EMAIL}</a> with your username. After I check
-          that the account is yours, I delete it along with its solves and leaderboard entries.
+          Use Delete account at the bottom of your <Link to="/account">Account</Link> page. It removes your account,
+          solves, leaderboard entries and sessions right away, and can&apos;t be undone. If you can&apos;t sign in,
+          email <a href={`mailto:${EMAIL}`}>{EMAIL}</a> with your username and I&apos;ll check that the account is yours
+          first.
+        </p>
+        <p>
+          GitHub and Google keep their own record that you signed in here. You can remove Cryp-Cross in their settings.
         </p>
       </article>
       <article>

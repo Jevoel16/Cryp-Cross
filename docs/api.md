@@ -6,7 +6,7 @@ The Express API in `server/`. Base URL: `http://localhost:5000` in development (
 
 - Every answer is JSON: `{ "success": true, "data": ... }`, or `{ "success": false, "message": "..." }` with an HTTP error status. Validation errors also list each problem in `errors`.
 - The session is an `httpOnly` cookie (`cc.sid`, or `__Host-cc.sid` in production). Send it back on later requests (`curl -c jar -b jar`).
-- Writes (`POST`, `PUT`) need `Content-Type: application/json` and, from a browser, an allowed `Origin`.
+- Writes (`POST`, `PUT`, `DELETE`) need `Content-Type: application/json` and, from a browser, an allowed `Origin`.
 - `grid` is an array of rows shaped like the puzzle layout: `#` for a block, `A-Z` or a space for an open cell.
 - Responses are never cached (`Cache-Control: no-store`).
 
@@ -285,6 +285,20 @@ curl -b jar http://localhost:5000/api/auth/me
 
 ```bash
 curl -b jar -X POST http://localhost:5000/api/auth/logout -H "Content-Type: application/json" -d '{}'
+```
+
+```json
+{ "success": true }
+```
+
+### `DELETE /api/auth/account`
+
+Deletes the account, its solves and all its sessions. Needs `currentPassword` unless you signed in with GitHub or Google in the last 10 minutes (`403` otherwise). It can't be undone.
+
+```bash
+curl -b jar -X DELETE http://localhost:5000/api/auth/account \
+  -H "Content-Type: application/json" \
+  -d '{ "currentPassword": "a long password" }'
 ```
 
 ```json

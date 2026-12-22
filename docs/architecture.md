@@ -30,7 +30,7 @@ Autosave (300) and logout (30) have their own budgets. They used to share the 60
 
 ## Changing how an account signs in
 
-Setting a password, connecting a provider and disconnecting one all need the current password or a GitHub/Google sign-in within 10 minutes (`proveIdentity` in `server/services/accounts.js`). Otherwise someone with an open session could connect their own Google account and come back through it. Each of these changes sets `passwordChangedAt`, which ends every other session, and gives the current one a new ID, so a copied cookie stops working.
+Setting a password, connecting a provider, disconnecting one and deleting the account all need the current password or a GitHub/Google sign-in within 10 minutes (`proveIdentity` in `server/services/accounts.js`). Otherwise someone with an open session could connect their own Google account and come back through it. Each sign-in change sets `passwordChangedAt`, which ends every other session, and gives the current one a new ID, so a copied cookie stops working.
 
 One provider always stays connected. If a password were enough, the same GitHub account could be disconnected and used again to open any number of players.
 

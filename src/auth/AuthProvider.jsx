@@ -29,9 +29,15 @@ export default function AuthProvider({ children }) {
     dispatch({ type: AUTH_EVENT.LOGGED_OUT });
   }, []);
 
+  const deleteAccount = useCallback(async (proof) => {
+    await api('/auth/account', { method: 'DELETE', body: proof });
+    clearAllPlay();
+    dispatch({ type: AUTH_EVENT.LOGGED_OUT });
+  }, []);
+
   const value = useMemo(
-    () => ({ ...state, loading: state.status === AUTH_STATUS.LOADING, setUser, refresh, logout }),
-    [state, setUser, refresh, logout],
+    () => ({ ...state, loading: state.status === AUTH_STATUS.LOADING, setUser, refresh, logout, deleteAccount }),
+    [state, setUser, refresh, logout, deleteAccount],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

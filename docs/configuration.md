@@ -14,7 +14,7 @@ Environment variables for the API and the frontend, and how to set up GitHub and
 | `API_URL` | no | Public origin of the API, used to build the OAuth callback URLs. Leave empty when the API is on the same origin as the site (or behind the Vite proxy in development); it then defaults to `APP_URL`. |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | at least one provider | Enables **Continue with GitHub**, the only way (with Google) to create an account. Both must be set; with one missing the button stays hidden and the API warns at startup. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | no | Enables **Continue with Google**, same rules as GitHub |
-| `AUTH_RATE_LIMIT` | no | Login, password-change and connect/disconnect attempts per IP per 15 minutes (default `10`) |
+| `AUTH_RATE_LIMIT` | no | Login, password-change, connect/disconnect and account-deletion attempts per IP per 15 minutes (default `10`) |
 | `OAUTH_RATE_LIMIT` | no | GitHub/Google sign-in requests per IP per 15 minutes; each sign-in uses two (default `30`). Over the limit, players return to the login page with a message |
 | `PUZZLE_SECRET` | in production | Secret mixed into the puzzle seed (HMAC of the date), so future puzzles can't be generated from the public source. Changing it only affects puzzles not yet created. |
 | `MIN_SOLVE_SECONDS` | no | Correct submissions sooner than this after opening the puzzle are refused (default `30`) |

@@ -6,6 +6,8 @@ const { setUpProviders, signIn } = require('./helpers/oauth');
 const { createApp } = require('../app');
 const { loadSessionUser } = require('../middleware/auth');
 const User = require('../models/user');
+const Attempt = require('../models/attempt');
+const mongoose = require('mongoose');
 
 const PASSWORD = 'correct horse battery';
 
@@ -170,6 +172,45 @@ describe('accounts', () => {
     assert.equal((await tab.put('/api/auth/password', { password: 'a recovered password' })).status, 200);
     // The grace window closes once used.
     assert.equal((await tab.put('/api/auth/password', { password: 'yet another password' })).status, 403);
+  });
+
+  test('deleting an account removes its solves and sessions, and nobody else’s', async () => {
+    const alice = await accountWithPassword('alice', 1);
+    const bob = await accountWithPassword('bob', 2);
+    const phone = createClient(api.base);
+    await phone.post('/api/auth/login', { username: 'alice', password: PASSWORD });
+    await alice.post('/api/puzzles/today/progress');
+    await bob.post('/api/puzzles/today/progress');
+    const sessions = mongoose.connection.collection('sessions');
+    const aliceId = String((await User.findOne({ username: 'alice' }))._id);
+    const aliceSessions = () => sessions.countDocuments({ session: { $regex: aliceId } });
+    assert.equal(await aliceSessions(), 2);
+
+    const res = await alice.del('/api/auth/account', { currentPassword: PASSWORD });
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get('set-cookie'), /^cc\.sid=;/);
+    assert.equal(await User.exists({ username: 'alice' }), null);
+    assert.equal(await Attempt.countDocuments({ user: aliceId }), 0);
+    assert.equal(await aliceSessions(), 0);
+    assert.equal((await phone.get('/api/auth/me')).body.data, null);
+
+    assert.equal((await bob.get('/api/auth/me')).body.data.username, 'bob');
+    assert.equal(await Attempt.countDocuments(), 1);
+  });
+
+  test('deleting an account needs the current password or a recent sign-in', async () => {
+    const tab = await accountWithPassword('alice', 1);
+    assert.equal((await tab.del('/api/auth/account')).status, 403);
+    assert.equal((await tab.del('/api/auth/account', { currentPassword: 'wrong password' })).status, 403);
+    assert.equal((await createClient(api.base).del('/api/auth/account')).status, 401);
+    const evil = createClient(api.base, { origin: 'https://evil.example', cookie: tab.cookie });
+    assert.equal((await evil.del('/api/auth/account', { currentPassword: PASSWORD })).status, 403);
+    assert.equal(await User.countDocuments(), 1);
+
+    const fresh = createClient(api.base);
+    await signIn(fresh, 'github', 'alice');
+    assert.equal((await fresh.del('/api/auth/account')).status, 200);
+    assert.equal(await User.countDocuments(), 0);
   });
 
   test('password and username changes need a session', async () => {

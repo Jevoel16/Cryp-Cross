@@ -1,6 +1,8 @@
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const User = require('../models/user');
+const Attempt = require('../models/attempt');
+const { deleteSessionsOf } = require('../lib/session');
 const { USERNAME } = require('../lib/validate');
 const { HttpError } = require('../lib/httpError');
 
@@ -142,6 +144,14 @@ async function unlinkProvider(user, provider, proof) {
   return updated;
 }
 
+// The account goes last, so a failed delete can be tried again.
+async function deleteAccount(user, proof) {
+  await proveIdentity(user, proof);
+  await Attempt.deleteMany({ user: user._id });
+  await deleteSessionsOf(user._id);
+  await User.deleteOne({ _id: user._id });
+}
+
 module.exports = {
   BCRYPT_ROUNDS,
   verifyLogin,
@@ -150,5 +160,6 @@ module.exports = {
   startLink,
   resolveOAuthAccount,
   unlinkProvider,
+  deleteAccount,
   usernameBase,
 };

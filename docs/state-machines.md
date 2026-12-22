@@ -118,7 +118,7 @@ The guest timer in `localStorage` is read through `guestClockStatus()`: `none`, 
 
 ## Form submit
 
-Shared by Log in, Username, Password and Connected accounts through `useSubmitState()`.
+Shared by Log in, Username, Password, Connected accounts, Log out and Delete account through `useSubmitState()`.
 
 States: `idle`, `submitting`, `success` (has `message`), `error` (has `message`).
 
