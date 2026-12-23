@@ -41,7 +41,7 @@ Cryp-Cross is a free daily crossword where every clue is encrypted. Each day the
   </tr>
   <tr>
     <td width="50%" align="center"><b>How it works</b><br><a href="docs/images/how-it-works.png"><img src="docs/images/how-it-works.png" width="100%" alt="How it works page running one clue through a Caesar shift slider and the Atbash mirror strip"></a></td>
-    <td width="50%" align="center"><b>Leaderboard</b><br><a href="docs/images/leaderboard.png"><img src="docs/images/leaderboard.png" width="100%" alt="Leaderboard page for today's puzzle"></a></td>
+    <td width="50%" align="center"><b>Leaderboard (sample data)</b><br><a href="docs/images/leaderboard.png"><img src="docs/images/leaderboard.png" width="100%" alt="Leaderboard page with five sample players"></a></td>
   </tr>
   <tr>
     <td width="50%" align="center"><b>Past puzzles</b><br><a href="docs/images/past-puzzles.png"><img src="docs/images/past-puzzles.png" width="100%" alt="Archive of past puzzles and their leaderboards"></a></td>
